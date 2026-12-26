@@ -2,6 +2,12 @@
 import type { MarkdownHeading } from "astro";
 import Layout from "./Layout.astro";
 
+type PostLink = {
+  slug: string;
+  title: string;
+  pubDate: Date | string;
+};
+
 interface Props {
   frontmatter: {
     title: string;
@@ -9,12 +15,15 @@ interface Props {
     description?: string;
     author: string;
     minutesRead?: string;
+    image?: { url: string; alt: string };
     tags?: string[];
   };
   headings?: MarkdownHeading[];
+  prevPost?: PostLink | null;
+  nextPost?: PostLink | null;
 }
 
-const { frontmatter, headings = [] } = Astro.props;
+const { frontmatter, headings = [], prevPost = null, nextPost = null } = Astro.props;
 
 function formatDate(d: Date | string) {
   const date = d instanceof Date ? d : new Date(d);
@@ -25,7 +34,14 @@ function formatDate(d: Date | string) {
 const pubDateStr = formatDate(frontmatter.pubDate);
 ---
 
-<Layout title={frontmatter.title} description={frontmatter.description}>
+<Layout
+  title={frontmatter.title}
+  description={frontmatter.description}
+  image={frontmatter.image?.url}
+  ogType="article"
+  pubDate={frontmatter.pubDate}
+  tags={frontmatter.tags}
+>
   <div class:list={["post-layout", { "has-toc": headings.length > 0 }]}>
     <article
       class="post"
@@ -97,6 +113,37 @@ const pubDateStr = formatDate(frontmatter.pubDate);
       <div class="prose post-body" data-motion="block">
         <slot />
       </div>
+
+      <nav class="post-nav" aria-label="文章导航" data-pagefind-ignore>
+        <div class="post-nav-tools">
+          <a href="/blog" class="post-nav-util" data-astro-prefetch>← 返回文章列表</a>
+          <button type="button" id="back-to-top" class="post-nav-util">↑ 返回顶部</button>
+        </div>
+
+        {(prevPost || nextPost) && (
+          <div class="post-pager">
+            {prevPost ? (
+              <a href={`/posts/${prevPost.slug}`} class="pager-card terminal-panel" data-astro-prefetch>
+                <span class="pager-label">← 上一篇</span>
+                <span class="pager-title">{prevPost.title}</span>
+                <span class="pager-date">{formatDate(prevPost.pubDate)}</span>
+              </a>
+            ) : (
+              <div class="pager-empty" aria-hidden="true"></div>
+            )}
+
+            {nextPost ? (
+              <a href={`/posts/${nextPost.slug}`} class="pager-card pager-next terminal-panel" data-astro-prefetch>
+                <span class="pager-label">下一篇 →</span>
+                <span class="pager-title">{nextPost.title}</span>
+                <span class="pager-date">{formatDate(nextPost.pubDate)}</span>
+              </a>
+            ) : (
+              <div class="pager-empty" aria-hidden="true"></div>
+            )}
+          </div>
+        )}
+      </nav>
     </article>
 
     {headings.length > 0 && (
@@ -277,6 +324,115 @@ const pubDateStr = formatDate(frontmatter.pubDate);
     color: var(--accent);
   }
   .toc-link.active .bullet { color: var(--accent); }
+
+  .post-nav {
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px dashed var(--border-default);
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .post-nav-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .post-nav-util {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.4rem 0.85rem;
+    font: inherit;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    background: rgba(var(--surface-rgb), 0.72);
+    border: 1px solid var(--border-default);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: color 150ms ease, border-color 150ms ease, background 150ms ease;
+  }
+
+  .post-nav-util:hover {
+    color: var(--accent);
+    border-color: var(--accent-dim);
+    background: rgba(var(--elevated-rgb), 0.88);
+  }
+
+  .post-pager {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.875rem;
+  }
+
+  @media (min-width: 640px) {
+    .post-pager {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .pager-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1rem 1.125rem;
+    transition: border-color 160ms ease, transform 160ms ease, background 160ms ease;
+  }
+
+  .pager-card:hover {
+    border-color: var(--accent-dim);
+    transform: translateY(-2px);
+  }
+
+  .pager-next {
+    text-align: left;
+  }
+
+  @media (min-width: 640px) {
+    .pager-next {
+      text-align: right;
+      align-items: flex-end;
+    }
+  }
+
+  .pager-label {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    letter-spacing: 0.02em;
+  }
+
+  .pager-card:hover .pager-label {
+    color: var(--accent);
+  }
+
+  .pager-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.45;
+  }
+
+  .pager-card:hover .pager-title {
+    color: var(--accent);
+  }
+
+  .pager-date {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  .pager-empty {
+    display: none;
+  }
+
+  @media (min-width: 640px) {
+    .pager-empty {
+      display: block;
+    }
+  }
 </style>
 
 <script>
@@ -357,6 +513,16 @@ const pubDateStr = formatDate(frontmatter.pubDate);
     );
 
     tocAbort = new AbortController();
+
+    const backToTop = document.getElementById("back-to-top");
+    backToTop?.addEventListener(
+      "click",
+      () => {
+        const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+      },
+      { signal: tocAbort?.signal }
+    );
 
     mobileLinks.forEach((anchor) => {
       anchor.addEventListener(

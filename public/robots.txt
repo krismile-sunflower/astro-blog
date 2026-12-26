@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://astro-blog-gamma-eight.vercel.app/sitemap-index.xml

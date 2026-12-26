@@ -5,6 +5,7 @@ import { remarkReadingTime } from './remark-reading-time.mjs';
 import tailwind from "@astrojs/tailwind";
 import icon from "astro-icon";
 import pagefind from "astro-pagefind";
+import sitemap from "@astrojs/sitemap";
 
 // https://astro.build/config
 export default defineConfig({
@@ -27,6 +28,8 @@ export default defineConfig({
     compat: true
   }), mdx(), tailwind(), icon({
     iconDir: "src/icons"
+  }), sitemap({
+    filter: (page) => !page.endsWith('/offline/')
   }), pagefind()],
   experimental: {
 
