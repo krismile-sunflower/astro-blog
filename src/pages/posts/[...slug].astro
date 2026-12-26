@@ -34,6 +34,7 @@ const { entry, prevPost, nextPost } = Astro.props;
 const { Content, headings, remarkPluginFrontmatter } = await entry.render();
 ---
 <MarkdownPostLayout
+  slug={entry.slug}
   frontmatter={{ ...entry.data, minutesRead: remarkPluginFrontmatter.minutesRead }}
   headings={headings}
   prevPost={prevPost}

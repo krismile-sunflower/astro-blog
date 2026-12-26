@@ -20,216 +20,743 @@ const groups = allPosts.reduce<Record<string, typeof allPosts>>((acc, p) => {
 }, {});
 const years = Object.keys(groups).sort((a, b) => Number(b) - Number(a));
 const total = allPosts.length;
+
+const tagCounts = allPosts.reduce<Record<string, number>>((acc, p) => {
+  for (const t of p.data.tags) acc[t] = (acc[t] ?? 0) + 1;
+  return acc;
+}, {});
+const sortedTags = Object.entries(tagCounts).sort(
+  (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-CN")
+);
 ---
 
 <Layout title="" pageTitle="文章">
-  <section class="list">
-    <header class="list-head terminal-panel" data-motion="panel">
-      <div class="cmd">
-        <span class="prompt">$</span> find . -name "*.md" -type f
-        <span class="pipe">|</span> sort -r
-      </div>
-      <div class="meta">
-        <span>total <span class="num">{total}</span></span>
-        <span class="sep">·</span>
-        <span>{years.length} year{years.length > 1 ? "s" : ""}</span>
+  <section class="archive-page">
+    <header class="bento-card archive-head" data-animate="hero" data-spotlight>
+      <div class="card-inner head-inner">
+        <span class="eyebrow font-mono">ARCHIVE · 归档</span>
+        <div class="head-row">
+          <h1>文章</h1>
+          <span class="count-badge font-mono">
+            <span id="visible-count" class="count-num">{total}</span> 篇 · <span id="visible-years">{years.length}</span> 个年份
+          </span>
+        </div>
+        <p class="head-desc">按时间与主题整理的工程笔记、AI Agent 实践与视觉实验。</p>
       </div>
     </header>
 
-    {years.map((year) => (
-      <section class="year terminal-panel" data-motion="block">
-        <div class="year-bar">
-          <span class="year-num">── {year} </span>
-          <span class="year-fill"></span>
-          <span class="year-count">{groups[year].length} posts</span>
-        </div>
-
-        <ul class="posts">
-          {groups[year].map((p) => (
-            <li class="post">
-              <a href={`/posts/${p.slug}`} class="row terminal-row" data-motion="row" data-motion-hover data-astro-prefetch>
-                <span class="date">{fmtDate(p.data.pubDate)}</span>
-                <span class="title">
-                  <span class="chev">›</span>
-                  {p.data.title}
-                </span>
-                <p class="desc">{p.data.description}</p>
-                {p.data.tags?.length > 0 && (
-                  <div class="tags">
-                    {p.data.tags.map((t) => (
-                      <span class="tag">#{t}</span>
-                    ))}
-                  </div>
-                )}
-              </a>
-            </li>
+    {sortedTags.length > 0 && (
+      <div class="filter-shell" data-animate="hero">
+        <div
+          class="filter-bar"
+          id="tag-filter-bar"
+          role="tablist"
+          aria-label="按标签筛选文章"
+        >
+          <span class="filter-indicator" id="filter-indicator" aria-hidden="true"></span>
+          <button
+            type="button"
+            role="tab"
+            class="filter-pill is-active"
+            data-filter-tag=""
+            aria-selected="true"
+          >
+            <span>全部</span>
+            <span class="filter-count font-mono">{total}</span>
+          </button>
+          {sortedTags.map(([tag, count]) => (
+            <button
+              type="button"
+              role="tab"
+              class="filter-pill"
+              data-filter-tag={tag}
+              aria-selected="false"
+            >
+              <span class="filter-hash">#</span>
+              <span>{tag}</span>
+              <span class="filter-count font-mono">{count}</span>
+            </button>
           ))}
-        </ul>
-      </section>
-    ))}
+        </div>
+      </div>
+    )}
+
+    <div class="timeline" id="archive-timeline">
+      {years.map((year) => (
+        <section
+          class="bento-card year-card"
+          data-animate="reveal"
+          data-spotlight
+          data-year-section={year}
+        >
+          <div class="card-inner year-inner">
+            <div class="year-bar">
+              <span class="year-pill font-mono">{year}</span>
+              <span class="year-line" aria-hidden="true"></span>
+              <span class="year-count font-mono" data-year-count>
+                {groups[year].length} 篇
+              </span>
+            </div>
+
+            <ul class="post-list">
+              {groups[year].map((p) => (
+                <li
+                  class="post-item"
+                  data-post-item
+                  data-tags={JSON.stringify(p.data.tags)}
+                >
+                  <a href={`/posts/${p.slug}`} class="post-row" data-astro-prefetch>
+                    <time
+                      class="post-date font-mono"
+                      datetime={p.data.pubDate.toISOString()}
+                    >
+                      {fmtDate(p.data.pubDate)}
+                    </time>
+                    <div class="post-main">
+                      <span
+                        class="post-title"
+                        transition:name={`post-title-${p.slug}`}
+                      >
+                        {p.data.title}
+                      </span>
+                      <p class="post-desc">{p.data.description}</p>
+                      {p.data.tags.length > 0 && (
+                        <div class="post-tags">
+                          {p.data.tags.map((t) => (
+                            <span class="mini-tag font-mono" data-tag-badge={t}>
+                              #{t}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <span class="row-arrow" aria-hidden="true">→</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ))}
+    </div>
+
+    <div class="bento-card empty-card" id="filter-empty" hidden>
+      <div class="card-inner empty-inner">
+        <p class="empty-title">没有找到匹配该标签的文章</p>
+        <p class="empty-desc">试试切换其他标签，或返回查看全部归档。</p>
+        <button type="button" id="reset-filter" class="btn-secondary">
+          查看全部文章
+        </button>
+      </div>
+    </div>
 
     {total === 0 && (
-      <div class="empty">
-        <pre>total 0 · 还没有文章。</pre>
+      <div class="bento-card empty-card">
+        <div class="card-inner empty-inner">
+          <p class="empty-title">还没有发布的文章</p>
+          <p class="empty-desc">正在整理内容中，稍后再来看看吧。</p>
+        </div>
       </div>
     )}
   </section>
 </Layout>
 
 <style>
-  .list {
+  .archive-page {
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
-    padding: 1rem 0;
+    padding: 0.5rem 0 1.5rem;
   }
 
-  .list-head {
+  .card-inner {
+    position: relative;
+    z-index: 1;
+  }
+
+  .archive-head {
+    padding: clamp(1.375rem, 3vw, 2rem);
+  }
+
+  .head-inner {
     display: flex;
     flex-direction: column;
-    gap: 0.375rem;
-    padding: 1.125rem 1.25rem;
+    gap: 0.65rem;
   }
-  .cmd {
-    font-size: 1.0625rem;
+
+  .eyebrow {
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .head-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+  }
+
+  .head-row h1 {
+    margin: 0;
+    font-size: clamp(1.85rem, 3.6vw, 2.5rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
     color: var(--text-primary);
   }
-  .prompt { color: var(--accent); margin-right: 0.5rem; }
-  .pipe { color: var(--text-faint); margin: 0 0.25rem; }
 
-  .meta {
-    padding-left: 1.25rem;
-    font-size: 0.875rem;
-    color: var(--text-muted);
-    display: flex;
-    gap: 0.5rem;
+  .count-badge {
+    font-size: 0.8rem;
+    padding: 0.28rem 0.75rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-default);
+    background: rgba(var(--elevated-rgb), 0.68);
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
   }
-  .num { color: var(--accent); }
-  .sep { color: var(--text-faint); }
 
-  .year {
+  .count-num {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .head-desc {
+    margin: 0;
+    font-size: 0.96rem;
+    line-height: 1.65;
+    color: var(--text-secondary);
+  }
+
+  /* Sliding Tag Filter Bar */
+  .filter-shell {
+    position: relative;
+    padding: 0.35rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-default);
+    background: rgba(var(--surface-rgb), 0.76);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .filter-bar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding: 0.1rem;
+  }
+
+  .filter-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filter-indicator {
+    position: absolute;
+    top: 0.1rem;
+    bottom: 0.1rem;
+    left: 0;
+    width: 0;
+    border-radius: var(--radius-pill);
+    background: rgba(var(--accent-rgb), 0.16);
+    border: 1px solid rgba(var(--accent-rgb), 0.35);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+    transition:
+      transform 320ms var(--ease-spring),
+      width 320ms var(--ease-spring),
+      opacity 180ms ease;
+  }
+
+  .filter-bar[data-ready="false"] .filter-indicator {
+    transition: none;
+  }
+
+  .filter-pill {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+    padding: 0.42rem 0.9rem;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: color 180ms ease, transform 180ms var(--ease-spring);
+  }
+
+  .filter-pill:hover {
+    color: var(--text-primary);
+  }
+
+  .filter-pill:active {
+    transform: scale(0.97);
+  }
+
+  .filter-pill.is-active {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .filter-hash {
+    color: var(--text-faint);
+    transition: color 180ms ease;
+  }
+
+  .filter-pill.is-active .filter-hash,
+  .filter-pill:hover .filter-hash {
+    color: var(--accent);
+  }
+
+  .filter-count {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-left: 0.08rem;
+  }
+
+  .filter-pill.is-active .filter-count {
+    color: var(--accent);
+  }
+
+  /* Timeline */
+  .timeline {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
-    padding: 1rem 0 0.5rem;
+    gap: 1.125rem;
   }
+
+  .year-card {
+    padding: 1.25rem clamp(1rem, 2.5vw, 1.5rem) 0.75rem;
+  }
+
+  .year-card[hidden] {
+    display: none;
+  }
+
+  .year-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
   .year-bar {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    padding: 0 1.25rem 0.75rem;
-    color: var(--text-muted);
-    font-size: 0.875rem;
-  }
-  .year-num { color: var(--accent); font-weight: 500; }
-  .year-fill {
-    flex: 1;
-    height: 1px;
-    border-top: 1px dashed var(--border-default);
+    gap: 0.85rem;
+    padding: 0 0.5rem 0.55rem;
   }
 
-  .posts {
+  .year-pill {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--accent);
+    background: rgba(var(--accent-rgb), 0.12);
+    border: 1px solid rgba(var(--accent-rgb), 0.24);
+    border-radius: var(--radius-pill);
+    padding: 0.2rem 0.72rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .year-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border-subtle);
+  }
+
+  .year-count {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .post-list {
     list-style: none;
     margin: 0;
     padding: 0;
     display: flex;
     flex-direction: column;
+    gap: 0.25rem;
   }
 
-  .post + .post .row {
-    border-top: 1px dashed var(--border-subtle);
+  .post-item[hidden] {
+    display: none;
   }
 
-  .row {
+  .post-row {
     display: grid;
-    grid-template-columns: 110px 1fr;
-    grid-template-areas:
-      "date  title"
-      ".     desc"
-      ".     tags";
-    column-gap: 1.25rem;
-    padding: 1.125rem 1.25rem;
-    color: inherit;
+    grid-template-columns: 6.4rem minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 1.125rem;
+    padding: 1rem 0.75rem;
+    border-radius: var(--radius-sub);
+    border: 1px solid transparent;
+    transition: background 200ms ease, border-color 200ms ease;
   }
 
-  .date {
-    grid-area: date;
+  .post-row:hover {
+    background: rgba(var(--elevated-rgb), 0.58);
+    border-color: var(--border-subtle);
+  }
+
+  .post-date {
+    font-size: 0.8rem;
     color: var(--text-muted);
-    font-size: 0.875rem;
-    padding-top: 0.125rem;
+    padding-top: 0.22rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
-  .title {
-    grid-area: title;
-    color: var(--text-primary);
-    font-size: 1.1875rem;
-    font-weight: 600;
+  .post-main {
     display: flex;
-    align-items: baseline;
-    gap: 0.375rem;
-    transition: color 150ms ease;
-  }
-  .chev {
-    color: var(--text-faint);
-    transition: color 150ms ease, transform 150ms ease;
-  }
-  .row:hover .title { color: var(--accent); }
-  .row:hover .chev {
-    color: var(--accent);
-    transform: translateX(2px);
+    flex-direction: column;
+    gap: 0.4rem;
+    min-width: 0;
   }
 
-  .desc {
-    grid-area: desc;
-    color: var(--text-muted);
-    font-size: 0.9375rem;
+  .post-title {
+    font-size: 1.125rem;
+    font-weight: 650;
+    line-height: 1.4;
+    color: var(--text-primary);
+    transition: color 180ms ease;
+  }
+
+  .post-row:hover .post-title {
+    color: var(--accent);
+  }
+
+  .post-desc {
+    margin: 0;
+    font-size: 0.92rem;
     line-height: 1.65;
-    margin: 0.375rem 0 0;
-    text-wrap: pretty;
+    color: var(--text-secondary);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
 
-  .tags {
-    grid-area: tags;
-    margin-top: 0.5rem;
+  .post-tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: 0.4rem;
+    margin-top: 0.15rem;
   }
-  .tag {
-    font-size: 0.8125rem;
-    color: var(--text-muted);
-    transition: color 150ms ease;
-  }
-  .row:hover .tag { color: var(--accent-dim); }
 
-  @media (max-width: 640px) {
-    .list-head {
-      padding: 1rem;
+  .mini-tag {
+    font-size: 0.72rem;
+    padding: 0.16rem 0.52rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-subtle);
+    background: rgba(var(--surface-rgb), 0.58);
+    color: var(--text-muted);
+    transition: color 180ms ease, border-color 180ms ease, background 180ms ease;
+  }
+
+  .mini-tag.is-match {
+    color: var(--accent);
+    border-color: rgba(var(--accent-rgb), 0.34);
+    background: rgba(var(--accent-rgb), 0.12);
+  }
+
+  .post-row:hover .mini-tag:not(.is-match) {
+    color: var(--text-secondary);
+    border-color: var(--border-default);
+  }
+
+  .row-arrow {
+    color: var(--text-faint);
+    font-size: 1rem;
+    padding-top: 0.2rem;
+    transition: transform 220ms var(--ease-spring), color 180ms ease;
+  }
+
+  .post-row:hover .row-arrow {
+    color: var(--accent);
+    transform: translateX(4px);
+  }
+
+  @media (max-width: 639px) {
+    .post-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.3rem 0.75rem;
+      padding: 0.9rem 0.65rem;
     }
 
-    .row {
-      grid-template-columns: 1fr;
-      grid-template-areas:
-        "date"
-        "title"
-        "desc"
-        "tags";
-      gap: 0.25rem;
+    .post-date {
+      grid-column: 1 / 2;
+      padding-top: 0;
+    }
+
+    .post-main {
+      grid-column: 1 / 2;
+    }
+
+    .row-arrow {
+      grid-column: 2 / 3;
+      grid-row: 1 / 3;
+      align-self: center;
+      padding-top: 0;
     }
   }
 
-  .empty {
-    color: var(--text-muted);
-    padding: 2rem 0;
+  /* Empty State */
+  .empty-card {
+    padding: 2.5rem 1.5rem;
+    text-align: center;
   }
-  .empty pre {
-    background: transparent;
-    border: 0;
-    padding: 0;
-    color: inherit;
+
+  .empty-card[hidden] {
+    display: none;
+  }
+
+  .empty-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .empty-title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .empty-desc {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .filter-indicator {
+      transition: none;
+    }
   }
 </style>
+
+<script>
+  import { gsap } from "gsap";
+
+  let filterAbort: AbortController | null = null;
+  let filterResizeObserver: ResizeObserver | null = null;
+
+  function parseTags(raw: string | undefined): string[] {
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.map(String) : [];
+    } catch {
+      return raw
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+  }
+
+  function cleanupArchiveFilter() {
+    filterAbort?.abort();
+    filterAbort = null;
+    filterResizeObserver?.disconnect();
+    filterResizeObserver = null;
+    document
+      .querySelectorAll<HTMLElement>("[data-post-item]")
+      .forEach((el) => gsap.killTweensOf(el));
+  }
+
+  function initArchiveFilter() {
+    cleanupArchiveFilter();
+
+    const bar = document.getElementById("tag-filter-bar");
+    const indicator = document.getElementById("filter-indicator");
+    const visibleCountEl = document.getElementById("visible-count");
+    const visibleYearsEl = document.getElementById("visible-years");
+    const emptyEl = document.getElementById("filter-empty");
+    const resetBtn = document.getElementById("reset-filter");
+    const buttons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>("[data-filter-tag]")
+    );
+    const items = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-post-item]")
+    );
+    const yearSections = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-year-section]")
+    );
+
+    if (!items.length) return;
+
+    filterAbort = new AbortController();
+    const { signal } = filterAbort;
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    let activeTag = "";
+
+    const positionIndicator = (target: HTMLButtonElement | undefined, instant = false) => {
+      if (!bar || !indicator || !target) return;
+      if (instant) bar.setAttribute("data-ready", "false");
+      indicator.style.width = `${target.offsetWidth}px`;
+      indicator.style.transform = `translate3d(${target.offsetLeft}px, 0, 0)`;
+      indicator.style.opacity = "1";
+      if (instant) {
+        void indicator.offsetWidth;
+        window.requestAnimationFrame(() => {
+          bar.setAttribute("data-ready", "true");
+        });
+      }
+    };
+
+    const scrollPillIntoBar = (target: HTMLButtonElement) => {
+      if (!bar) return;
+      const barRect = bar.getBoundingClientRect();
+      const targetLeft = target.offsetLeft;
+      const targetRight = targetLeft + target.offsetWidth;
+      const pad = 16;
+      if (targetLeft < bar.scrollLeft + pad) {
+        bar.scrollTo({ left: Math.max(0, targetLeft - pad), behavior: reduceMotion ? "auto" : "smooth" });
+      } else if (targetRight > bar.scrollLeft + barRect.width - pad) {
+        bar.scrollTo({
+          left: targetRight - barRect.width + pad,
+          behavior: reduceMotion ? "auto" : "smooth",
+        });
+      }
+    };
+
+    const applyFilter = (tag: string, options: { animate?: boolean; syncUrl?: boolean; instant?: boolean } = {}) => {
+      const { animate = true, syncUrl = true, instant = false } = options;
+      activeTag = tag;
+
+      let activeBtn: HTMLButtonElement | undefined;
+      for (const btn of buttons) {
+        const isMatch = (btn.dataset.filterTag ?? "") === tag;
+        btn.classList.toggle("is-active", isMatch);
+        btn.setAttribute("aria-selected", isMatch ? "true" : "false");
+        if (isMatch) activeBtn = btn;
+      }
+
+      positionIndicator(activeBtn, instant);
+      if (activeBtn && !instant) scrollPillIntoBar(activeBtn);
+
+      const visibleItems: HTMLElement[] = [];
+      for (const item of items) {
+        const tags = parseTags(item.dataset.tags);
+        const matched = !tag || tags.includes(tag);
+        item.hidden = !matched;
+        const badges = item.querySelectorAll<HTMLElement>("[data-tag-badge]");
+        badges.forEach((badge) => {
+          badge.classList.toggle("is-match", Boolean(tag) && badge.dataset.tagBadge === tag);
+        });
+        if (matched) visibleItems.push(item);
+      }
+
+      let visibleYearCount = 0;
+      const visibleSections: HTMLElement[] = [];
+      for (const section of yearSections) {
+        const countInYear = section.querySelectorAll("[data-post-item]:not([hidden])").length;
+        section.hidden = countInYear === 0;
+        const yearCountEl = section.querySelector("[data-year-count]");
+        if (yearCountEl) yearCountEl.textContent = `${countInYear} 篇`;
+        if (countInYear > 0) {
+          visibleYearCount += 1;
+          visibleSections.push(section);
+        }
+      }
+
+      if (visibleCountEl) visibleCountEl.textContent = String(visibleItems.length);
+      if (visibleYearsEl) visibleYearsEl.textContent = String(visibleYearCount);
+      if (emptyEl) emptyEl.hidden = visibleItems.length > 0;
+
+      if (syncUrl) {
+        const url = new URL(window.location.href);
+        if (tag) {
+          url.searchParams.set("tag", tag);
+        } else {
+          url.searchParams.delete("tag");
+        }
+        window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+      }
+
+      if (animate && visibleSections.length > 0) {
+        // Ensure cards brought into view by filtering are never stuck hidden by ScrollTrigger.
+        gsap.set(visibleSections, { autoAlpha: 1, clearProps: "visibility" });
+      }
+
+      if (animate && !reduceMotion && visibleItems.length > 0) {
+        gsap.killTweensOf(visibleItems);
+        gsap.fromTo(
+          visibleItems,
+          { opacity: 0, y: 10 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.32,
+            stagger: 0.03,
+            ease: "power2.out",
+            clearProps: "transform,opacity",
+          }
+        );
+      }
+    };
+
+    for (const btn of buttons) {
+      btn.addEventListener(
+        "click",
+        () => {
+          const next = btn.dataset.filterTag ?? "";
+          if (next === activeTag) return;
+          applyFilter(next, { animate: true, syncUrl: true, instant: false });
+        },
+        { signal }
+      );
+    }
+
+    resetBtn?.addEventListener(
+      "click",
+      () => {
+        applyFilter("", { animate: true, syncUrl: true, instant: false });
+      },
+      { signal }
+    );
+
+    if (bar && typeof ResizeObserver !== "undefined") {
+      filterResizeObserver = new ResizeObserver(() => {
+        const activeBtn = buttons.find((b) => (b.dataset.filterTag ?? "") === activeTag);
+        positionIndicator(activeBtn, true);
+      });
+      filterResizeObserver.observe(bar);
+    }
+
+    document.fonts?.ready.then(() => {
+      if (signal.aborted) return;
+      const activeBtn = buttons.find((b) => (b.dataset.filterTag ?? "") === activeTag);
+      positionIndicator(activeBtn, true);
+    });
+
+    const queryTag = new URLSearchParams(window.location.search).get("tag") ?? "";
+    const validTag = buttons.some((b) => (b.dataset.filterTag ?? "") === queryTag)
+      ? queryTag
+      : "";
+
+    applyFilter(validTag, { animate: Boolean(validTag), syncUrl: false, instant: true });
+  }
+
+  document.addEventListener("astro:before-swap", cleanupArchiveFilter);
+  document.addEventListener("astro:page-load", initArchiveFilter);
+</script>

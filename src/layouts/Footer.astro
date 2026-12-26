@@ -1,42 +1,87 @@
 ---
 const year = new Date().getFullYear();
-const buildHash = Math.random().toString(36).slice(2, 9);
 ---
 
-<footer class="footer" data-motion="panel">
+<footer class="footer">
   <div class="footer-inner">
     <div class="cell left">
-      <span class="dot" aria-hidden="true"></span>
-      <span>signal · ready</span>
+      <span class="live-pulse footer-dot" aria-hidden="true"></span>
+      <span class="brand">krismile.blog</span>
     </div>
     <div class="cell center">
-      <span class="muted">— © {year} krismile —</span>
+      <span class="muted">© {year} krismile</span>
     </div>
     <div class="cell right">
-      <a href="/rss.xml" class="link">rss</a>
-      <span class="sep">·</span>
-      <a href="https://github.com/krismile-sunflower/astro-blog" class="link" target="_blank" rel="noopener noreferrer">src</a>
-      <span class="sep">·</span>
-      <span class="muted">build {buildHash}</span>
+      <a href="/rss.xml" class="footer-link">RSS</a>
+      <span class="sep" aria-hidden="true">·</span>
+      <a
+        href="https://github.com/krismile-sunflower/astro-blog"
+        class="footer-link"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        GitHub
+      </a>
+      <span class="sep" aria-hidden="true">·</span>
+      <button type="button" class="back-top-btn" data-back-top aria-label="返回顶部">
+        顶部 <span aria-hidden="true">↑</span>
+      </button>
     </div>
   </div>
 </footer>
 
+<script>
+  let cleanupFooter: (() => void) | null = null;
+
+  function initFooter() {
+    cleanupFooter?.();
+    cleanupFooter = null;
+
+    const btn = document.querySelector<HTMLButtonElement>("[data-back-top]");
+    if (!btn) return;
+
+    const ac = new AbortController();
+    btn.addEventListener(
+      "click",
+      () => {
+        const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+      },
+      { signal: ac.signal },
+    );
+
+    cleanupFooter = () => ac.abort();
+  }
+
+  document.addEventListener("astro:page-load", initFooter);
+  document.addEventListener("astro:before-swap", () => {
+    cleanupFooter?.();
+    cleanupFooter = null;
+  });
+</script>
+
 <style>
   .footer {
-    padding: 0 1rem 1rem;
+    padding: 0 1rem 1.25rem;
     background: transparent;
   }
+
   @media (min-width: 640px) {
-    .footer { padding: 0 1.5rem 1rem; }
+    .footer {
+      padding: 0 1.5rem 1.5rem;
+    }
   }
+
   @media (min-width: 1024px) {
-    .footer { padding: 0 2.5rem 1rem; }
+    .footer {
+      padding: 0 2.5rem 1.75rem;
+    }
   }
+
   .footer-inner {
     max-width: var(--site-max-width);
     margin: 0 auto;
-    padding: 0.75rem 1rem;
+    padding: 0.85rem 1.25rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -44,26 +89,87 @@ const buildHash = Math.random().toString(36).slice(2, 9);
     font-size: 0.8125rem;
     color: var(--text-muted);
     border: 1px solid var(--border-subtle);
-    border-radius: 8px;
-    background: rgba(var(--surface-rgb), 0.48);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    border-radius: var(--radius-card, 20px);
+    background: linear-gradient(
+      180deg,
+      rgba(var(--surface-rgb), 0.72),
+      rgba(var(--surface-rgb), 0.52)
+    );
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
   }
-  .cell { display: flex; align-items: center; gap: 0.5rem; }
-  .cell.center { display: none; }
+
+  :global(html.light) .footer-inner {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  }
+
+  .cell {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+  }
+
+  .cell.center {
+    display: none;
+  }
+
   @media (min-width: 768px) {
-    .cell.center { display: flex; }
+    .cell.center {
+      display: flex;
+    }
   }
-  .dot {
-    width: 6px; height: 6px; border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.55);
+
+  .footer-dot {
+    width: 7px;
+    height: 7px;
+    flex-shrink: 0;
   }
-  .muted { color: var(--text-muted); }
-  .link {
+
+  .brand {
+    font-weight: 600;
     color: var(--text-secondary);
-    transition: color 150ms ease;
+    white-space: nowrap;
   }
-  .link:hover { color: var(--accent); }
-  .sep { color: var(--text-faint); }
+
+  .muted {
+    color: var(--text-muted);
+  }
+
+  .footer-link,
+  .back-top-btn {
+    color: var(--text-secondary);
+    white-space: nowrap;
+    transition: color 160ms ease, transform 160ms var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  .footer-link:hover,
+  .back-top-btn:hover {
+    color: var(--accent);
+  }
+
+  .back-top-btn {
+    background: transparent;
+    border: 0;
+    padding: 0.15rem 0.2rem;
+    font: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .back-top-btn:hover {
+    transform: translateY(-1px);
+  }
+
+  .back-top-btn:active {
+    transform: scale(0.95);
+  }
+
+  .sep {
+    color: var(--text-faint);
+    user-select: none;
+  }
 </style>

@@ -1,24 +1,46 @@
 ---
-import { getCollection } from "astro:content";
+import { getCollection, type CollectionEntry } from "astro:content";
 import Layout from "../../layouts/Layout.astro";
 
+type TagSummary = {
+  tag: string;
+  count: number;
+};
+
 export async function getStaticPaths() {
-  const allPosts = await getCollection("posts");
-  const uniqueTags = [...new Set(allPosts.map((p) => p.data.tags).flat())];
-  return uniqueTags.map((tag) => ({
+  const allPosts = (await getCollection("posts")).sort(
+    (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+  );
+
+  const countMap = allPosts.reduce<Record<string, number>>((acc, p) => {
+    for (const t of p.data.tags) acc[t] = (acc[t] ?? 0) + 1;
+    return acc;
+  }, {});
+
+  const allTags: TagSummary[] = Object.entries(countMap)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-CN"))
+    .map(([tag, count]) => ({ tag, count }));
+
+  return allTags.map(({ tag }) => ({
     params: { tag },
     props: {
-      posts: allPosts
-        .filter((p) => p.data.tags.includes(tag))
-        .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()),
+      posts: allPosts.filter((p) => p.data.tags.includes(tag)),
+      allTags,
     },
   }));
 }
 
-const { tag } = Astro.params;
-const { posts } = Astro.props;
+interface Props {
+  posts: CollectionEntry<"posts">[];
+  allTags: TagSummary[];
+}
 
-function pad(n: number, w = 2) { return n.toString().padStart(w, "0"); }
+const { tag } = Astro.params;
+const { posts, allTags } = Astro.props;
+
+function pad(n: number, w = 2) {
+  return n.toString().padStart(w, "0");
+}
 function fmtDate(d: Date) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
@@ -26,115 +48,363 @@ function fmtDate(d: Date) {
 
 <Layout title="" pageTitle={`#${tag}`}>
   <section class="tag-page">
-    <header class="head terminal-panel" data-motion="panel">
-      <div class="cmd">
-        <span class="prompt">$</span> grep -l
-        <span class="arg">{`"#${tag}"`}</span> posts/*.md
-      </div>
-      <div class="meta">
-        <span>total <span class="num">{posts.length}</span></span>
-        <span class="sep">·</span>
-        <a class="back" href="/tags">← all tags</a>
+    <header class="bento-card tag-head" data-animate="hero" data-spotlight>
+      <div class="card-inner head-inner">
+        <a href="/tags" class="back-link" data-astro-prefetch>
+          <span class="back-arrow" aria-hidden="true">←</span>
+          <span>全部标签</span>
+        </a>
+        <div class="head-row">
+          <h1>
+            <span class="tag-hash">#</span>{tag}
+          </h1>
+          <span class="count-badge font-mono">{posts.length} 篇文章</span>
+        </div>
+        <p class="head-desc">共收录 {posts.length} 篇与「{tag}」相关的笔记与实践记录。</p>
       </div>
     </header>
 
-    <ul class="posts">
-      {posts.map((post: any) => (
-        <li class="post">
-          <a href={`/posts/${post.slug}`} class="row terminal-row" data-motion="row" data-motion-hover data-astro-prefetch>
-            <span class="date">{fmtDate(new Date(post.data.pubDate))}</span>
-            <span class="title">
-              <span class="chev">›</span>
-              {post.data.title}
-            </span>
-            <p class="desc">{post.data.description}</p>
-            <div class="tags">
-              {post.data.tags.map((t: string) => (
-                <span class={`tag ${t === tag ? "current" : ""}`}>#{t}</span>
-              ))}
-            </div>
-          </a>
-        </li>
-      ))}
-    </ul>
+    <nav class="switch-shell" data-animate="hero" aria-label="切换标签">
+      <div class="switch-bar">
+        {allTags.map((item) => {
+          const isActive = item.tag === tag;
+          return (
+            <a
+              href={`/tags/${item.tag}`}
+              class={`bento-pill switch-pill ${isActive ? "is-active" : ""}`}
+              aria-current={isActive ? "page" : undefined}
+              data-astro-prefetch
+            >
+              <span class="switch-hash">#</span>
+              <span>{item.tag}</span>
+              <span class="switch-count font-mono">{item.count}</span>
+            </a>
+          );
+        })}
+      </div>
+    </nav>
+
+    <section class="bento-card list-card" data-animate="reveal" data-spotlight>
+      <div class="card-inner">
+        <ul class="post-list">
+          {posts.map((post) => (
+            <li class="post-item">
+              <a href={`/posts/${post.slug}`} class="post-row" data-astro-prefetch>
+                <time
+                  class="post-date font-mono"
+                  datetime={post.data.pubDate.toISOString()}
+                >
+                  {fmtDate(post.data.pubDate)}
+                </time>
+                <div class="post-main">
+                  <span
+                    class="post-title"
+                    transition:name={`post-title-${post.slug}`}
+                  >
+                    {post.data.title}
+                  </span>
+                  <p class="post-desc">{post.data.description}</p>
+                  {post.data.tags.length > 0 && (
+                    <div class="post-tags">
+                      {post.data.tags.map((t) => (
+                        <span class={`mini-tag font-mono ${t === tag ? "is-current" : ""}`}>
+                          #{t}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <span class="row-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   </section>
 </Layout>
 
 <style>
-  .tag-page { display: flex; flex-direction: column; gap: 1.5rem; padding: 1rem 0; }
-  .head {
+  .tag-page {
     display: flex;
     flex-direction: column;
-    gap: 0.375rem;
-    padding: 1.125rem 1.25rem;
+    gap: 1.125rem;
+    padding: 0.5rem 0 1.5rem;
   }
-  .cmd { font-size: 1.0625rem; color: var(--text-primary); }
-  .prompt { color: var(--accent); margin-right: 0.5rem; }
-  .arg { color: var(--accent-soft); }
-  .meta { padding-left: 1.25rem; font-size: 0.875rem; color: var(--text-muted); display: flex; gap: 0.5rem; }
-  .num { color: var(--accent); }
-  .sep { color: var(--text-faint); }
-  .back { color: var(--text-secondary); }
-  .back:hover { color: var(--accent); }
 
-  .posts {
+  .card-inner {
+    position: relative;
+    z-index: 1;
+  }
+
+  .tag-head {
+    padding: clamp(1.375rem, 3vw, 2rem);
+  }
+
+  .head-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    align-self: flex-start;
+    transition: color 180ms ease;
+  }
+
+  .back-arrow {
+    display: inline-block;
+    transition: transform 200ms var(--ease-spring);
+  }
+
+  .back-link:hover {
+    color: var(--accent);
+  }
+
+  .back-link:hover .back-arrow {
+    transform: translateX(-3px);
+  }
+
+  .head-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+  }
+
+  .head-row h1 {
+    margin: 0;
+    font-size: clamp(1.85rem, 3.6vw, 2.5rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    color: var(--text-primary);
+  }
+
+  .tag-hash {
+    color: var(--accent);
+    margin-right: 0.1rem;
+  }
+
+  .count-badge {
+    font-size: 0.8rem;
+    padding: 0.28rem 0.75rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid rgba(var(--accent-rgb), 0.28);
+    background: rgba(var(--accent-rgb), 0.12);
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .head-desc {
+    margin: 0;
+    font-size: 0.96rem;
+    line-height: 1.65;
+    color: var(--text-secondary);
+  }
+
+  /* Quick-Switch Bar */
+  .switch-shell {
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .switch-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    overflow-x: auto;
+    padding: 0.15rem 0.05rem;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .switch-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .switch-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+    padding: 0.4rem 0.82rem;
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition:
+      color 180ms ease,
+      border-color 180ms ease,
+      background 180ms ease,
+      transform 200ms var(--ease-spring);
+  }
+
+  .switch-pill:hover {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+
+  .switch-pill.is-active {
+    color: var(--accent);
+    font-weight: 600;
+    border-color: rgba(var(--accent-rgb), 0.4);
+    background: rgba(var(--accent-rgb), 0.14);
+  }
+
+  .switch-hash {
+    color: var(--text-faint);
+    transition: color 180ms ease;
+  }
+
+  .switch-pill.is-active .switch-hash,
+  .switch-pill:hover .switch-hash {
+    color: var(--accent);
+  }
+
+  .switch-count {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .switch-pill.is-active .switch-count {
+    color: var(--accent);
+  }
+
+  /* Post List */
+  .list-card {
+    padding: 0.75rem clamp(0.75rem, 2vw, 1.25rem);
+  }
+
+  .post-list {
     list-style: none;
     margin: 0;
-    padding: 0.5rem 0;
-    border: 1px solid var(--border-default);
-    border-radius: 8px;
-    background: rgba(var(--surface-rgb), 0.72);
-    box-shadow: var(--shadow-sharp);
-  }
-  .post + .post .row { border-top: 1px dashed var(--border-subtle); }
-
-  .row {
-    display: grid;
-    grid-template-columns: 110px 1fr;
-    grid-template-areas: "date title" ". desc" ". tags";
-    column-gap: 1.25rem;
-    padding: 1.125rem 1.25rem;
-    color: inherit;
-  }
-
-  .date { grid-area: date; color: var(--text-muted); font-size: 0.875rem; padding-top: 0.125rem; }
-  .title {
-    grid-area: title;
-    color: var(--text-primary);
-    font-size: 1.1875rem;
-    font-weight: 600;
+    padding: 0;
     display: flex;
-    align-items: baseline;
-    gap: 0.375rem;
-    transition: color 150ms ease;
+    flex-direction: column;
+    gap: 0.25rem;
   }
-  .chev { color: var(--text-faint); transition: color 150ms ease, transform 150ms ease; }
-  .row:hover .title { color: var(--accent); }
-  .row:hover .chev { color: var(--accent); transform: translateX(2px); }
 
-  .desc {
-    grid-area: desc;
+  .post-row {
+    display: grid;
+    grid-template-columns: 6.4rem minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 1.125rem;
+    padding: 1rem 0.75rem;
+    border-radius: var(--radius-sub);
+    border: 1px solid transparent;
+    transition: background 200ms ease, border-color 200ms ease;
+  }
+
+  .post-row:hover {
+    background: rgba(var(--elevated-rgb), 0.58);
+    border-color: var(--border-subtle);
+  }
+
+  .post-date {
+    font-size: 0.8rem;
     color: var(--text-muted);
-    font-size: 0.9375rem;
+    padding-top: 0.22rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .post-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+
+  .post-title {
+    font-size: 1.125rem;
+    font-weight: 650;
+    line-height: 1.4;
+    color: var(--text-primary);
+    transition: color 180ms ease;
+  }
+
+  .post-row:hover .post-title {
+    color: var(--accent);
+  }
+
+  .post-desc {
+    margin: 0;
+    font-size: 0.92rem;
     line-height: 1.65;
-    margin: 0.375rem 0 0;
-    text-wrap: pretty;
+    color: var(--text-secondary);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
-  .tags { grid-area: tags; margin-top: 0.5rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  .tag { font-size: 0.8125rem; color: var(--text-muted); transition: color 150ms ease; }
-  .tag.current { color: var(--accent); }
-  .row:hover .tag { color: var(--accent-dim); }
-  .row:hover .tag.current { color: var(--accent); }
 
-  @media (max-width: 640px) {
-    .row {
-      grid-template-columns: 1fr;
-      grid-template-areas: "date" "title" "desc" "tags";
-      gap: 0.25rem;
+  .post-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.15rem;
+  }
+
+  .mini-tag {
+    font-size: 0.72rem;
+    padding: 0.16rem 0.52rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-subtle);
+    background: rgba(var(--surface-rgb), 0.58);
+    color: var(--text-muted);
+    transition: color 180ms ease, border-color 180ms ease;
+  }
+
+  .mini-tag.is-current {
+    color: var(--accent);
+    border-color: rgba(var(--accent-rgb), 0.34);
+    background: rgba(var(--accent-rgb), 0.12);
+  }
+
+  .post-row:hover .mini-tag:not(.is-current) {
+    color: var(--text-secondary);
+    border-color: var(--border-default);
+  }
+
+  .row-arrow {
+    color: var(--text-faint);
+    font-size: 1rem;
+    padding-top: 0.2rem;
+    transition: transform 220ms var(--ease-spring), color 180ms ease;
+  }
+
+  .post-row:hover .row-arrow {
+    color: var(--accent);
+    transform: translateX(4px);
+  }
+
+  @media (max-width: 639px) {
+    .post-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.3rem 0.75rem;
+      padding: 0.9rem 0.65rem;
+    }
+
+    .post-date {
+      grid-column: 1 / 2;
+      padding-top: 0;
+    }
+
+    .post-main {
+      grid-column: 1 / 2;
+    }
+
+    .row-arrow {
+      grid-column: 2 / 3;
+      grid-row: 1 / 3;
+      align-self: center;
+      padding-top: 0;
     }
   }
 </style>

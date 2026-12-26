@@ -1,214 +1,752 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import * as os from "os";
-
-const hostName = os.hostname();
-const platform = os.platform();
-const arch = os.arch();
-
-function getMemInfo() {
-  const total = os.totalmem();
-  const free = os.freemem();
-  const used = total - free;
-  const usage = ((used / total) * 100).toFixed(1);
-  const gb = (n: number) => (n / 1024 ** 3).toFixed(2);
-  return {
-    total: gb(total),
-    used: gb(used),
-    free: gb(free),
-    usage,
-  };
-}
-
-function getCpuInfo() {
-  const cpus = os.cpus();
-  const info = cpus.reduce(
-    (acc, c) => {
-      acc.cpuNum += 1;
-      acc.user += c.times.user;
-      acc.sys += c.times.sys;
-      acc.idle += c.times.idle;
-      acc.total += c.times.user + c.times.sys + c.times.idle;
-      return acc;
-    },
-    { user: 0, sys: 0, idle: 0, total: 0, cpuNum: 0 }
-  );
-  return {
-    cpuNum: info.cpuNum,
-    model: cpus[0]?.model?.trim() ?? "unknown",
-    sys: ((info.sys / info.total) * 100).toFixed(1),
-    used: ((info.user / info.total) * 100).toFixed(1),
-    free: ((info.idle / info.total) * 100).toFixed(1),
-  };
-}
-
-const mem = getMemInfo();
-const cpu = getCpuInfo();
-const uptime = (os.uptime() / 3600).toFixed(1);
-
-function bar(pct: number, width = 24) {
-  const filled = Math.round((pct / 100) * width);
-  return "█".repeat(filled) + "░".repeat(width - filled);
-}
+import { SITE, TECH_GROUPS, PROJECTS, SOCIAL_LINKS } from "../data/site";
 ---
 
 <Layout title="" pageTitle="关于">
-  <section class="about">
-    <!-- whoami -->
-    <div class="block terminal-panel intro-panel" data-motion="panel">
-      <div class="cmd"><span class="prompt">$</span> whoami</div>
-      <pre class="out">krismile · programmer
-"今日江头两三春，可怜和叶度残春。"
-
-写一些 Web 前端、Astro、TypeScript、设计的笔记。
-偶尔记些工程之外的事。
-</pre>
-    </div>
-
-    <!-- uname -->
-    <div class="block terminal-panel" data-motion="block">
-      <div class="cmd"><span class="prompt">$</span> uname -a</div>
-      <pre class="out">{hostName} · {platform} · {arch} · uptime {uptime}h</pre>
-    </div>
-
-    <!-- system stats -->
-    <div class="block terminal-panel" data-motion="block">
-      <div class="cmd"><span class="prompt">$</span> system_profiler --short</div>
-      <div class="stats">
-        <div class="stat" data-motion="row" data-motion-hover>
-          <div class="stat-head">
-            <span class="key">cpu</span>
-            <span class="val muted">{cpu.cpuNum}× · {cpu.model.slice(0, 36)}</span>
+  <section class="about-page">
+    <div class="bento-grid">
+      <!-- Bio & Identity Hero -->
+      <article class="bento-card bio-card span-8" data-animate="hero" data-spotlight data-tilt>
+        <div class="bio-wash" aria-hidden="true"></div>
+        <div class="card-inner bio-inner">
+          <div class="identity-row">
+            <div class="monogram" aria-hidden="true">K</div>
+            <div class="identity-meta">
+              <h1>{SITE.brand}</h1>
+              <div class="identity-pills">
+                <span class="bento-pill status-pill">
+                  <span class="live-pulse" aria-hidden="true"></span>
+                  <span>{SITE.statusBadge}</span>
+                </span>
+                <span class="bento-pill loc-pill font-mono">{SITE.locationLabel}</span>
+              </div>
+            </div>
           </div>
-          <div class="bar" aria-hidden="true"><span>{bar(parseFloat(cpu.used))}</span></div>
-          <div class="stat-foot">
-            <span>used <span class="num">{cpu.used}%</span></span>
-            <span class="sep">·</span>
-            <span>sys <span class="num">{cpu.sys}%</span></span>
-            <span class="sep">·</span>
-            <span>idle <span class="num">{cpu.free}%</span></span>
+
+          <div class="bio-paragraphs">
+            {SITE.bio.map((paragraph) => (
+              <p class="bio-text">{paragraph}</p>
+            ))}
+          </div>
+
+          <blockquote class="poem-callout">
+            <p class="poem-line">{SITE.poem}</p>
+            <footer class="poem-note">{SITE.note}</footer>
+          </blockquote>
+        </div>
+      </article>
+
+      <!-- Connect & Subscribe -->
+      <aside class="bento-card connect-card span-4" data-animate="hero" data-spotlight>
+        <div class="card-inner connect-inner">
+          <div class="connect-head">
+            <span class="eyebrow font-mono">CONNECT · 联系</span>
+            <h2>保持联络</h2>
+          </div>
+
+          <ul class="social-list">
+            {SOCIAL_LINKS.map((link) => (
+              <li>
+                <a
+                  href={link.href}
+                  class="social-row"
+                  target={link.external ? "_blank" : undefined}
+                  rel={link.external ? "noopener noreferrer" : undefined}
+                  data-astro-prefetch={link.external ? undefined : true}
+                >
+                  <div class="social-info">
+                    <span class="social-label">{link.label}</span>
+                    <span class="social-handle font-mono">{link.handle}</span>
+                  </div>
+                  <span class="social-arrow" aria-hidden="true">
+                    {link.external ? "↗" : "→"}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+
+          <a href="/blog" class="btn-primary connect-cta" data-magnetic data-astro-prefetch>
+            <span>浏览文章</span>
+            <span class="cta-arrow" aria-hidden="true">→</span>
+          </a>
+        </div>
+      </aside>
+
+      <!-- Tech Stack & Focus -->
+      <section class="bento-card stack-card span-12" data-animate="reveal" data-spotlight>
+        <div class="card-inner stack-inner">
+          <div class="stack-head">
+            <span class="eyebrow font-mono">TOOLKIT · 技术栈</span>
+            <h2>工具与关注方向</h2>
+          </div>
+
+          <div class="stack-grid">
+            {TECH_GROUPS.map((group) => (
+              <div class={`stack-group accent-${group.accent}`}>
+                <div class="group-head">
+                  <span class="group-dot" aria-hidden="true"></span>
+                  <h3>{group.label}</h3>
+                </div>
+                <div class="tech-pills">
+                  {group.items.map((item) => (
+                    <span class="bento-pill tech-pill">{item}</span>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
+      </section>
 
-        <div class="stat" data-motion="row" data-motion-hover>
-          <div class="stat-head">
-            <span class="key">mem</span>
-            <span class="val muted">{mem.total} GiB total</span>
+      <!-- All 6 Selected Projects -->
+      <section class="projects-section span-12">
+        <div class="projects-bar" data-animate="reveal">
+          <div class="projects-title-wrap">
+            <h2>开源与实验</h2>
+            <span class="count-badge font-mono">{PROJECTS.length} 个精选仓库</span>
           </div>
-          <div class="bar" aria-hidden="true"><span>{bar(parseFloat(mem.usage))}</span></div>
-          <div class="stat-foot">
-            <span>used <span class="num">{mem.used} GiB</span></span>
-            <span class="sep">·</span>
-            <span>free <span class="num">{mem.free} GiB</span></span>
-            <span class="sep">·</span>
-            <span class="num">{mem.usage}%</span>
-          </div>
+          <a
+            href="https://github.com/krismile-sunflower"
+            class="section-link font-mono"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span>GitHub</span>
+            <span class="link-arrow" aria-hidden="true">↗</span>
+          </a>
         </div>
-      </div>
-    </div>
 
-    <!-- contact -->
-    <div class="block terminal-panel" data-motion="block">
-      <div class="cmd"><span class="prompt">$</span> cat contact.txt</div>
-      <pre class="out">github   <a href="https://github.com/krismile-sunflower" class="link" target="_blank" rel="noopener noreferrer">github.com/krismile-sunflower</a>
-rss      <a href="/rss.xml" class="link">/rss.xml</a>
-</pre>
-    </div>
+        <div class="projects-grid">
+          {PROJECTS.map((project) => (
+            <a
+              href={project.url}
+              class="bento-card-sm project-card"
+              data-animate="reveal"
+              data-spotlight
+              data-tilt
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <div class="project-inner">
+                <div class="project-top">
+                  <span class="project-lang font-mono">
+                    <span
+                      class="lang-dot"
+                      style={{ backgroundColor: project.langColor }}
+                      aria-hidden="true"
+                    ></span>
+                    <span>{project.language}</span>
+                  </span>
+                  <span class="project-ext" aria-hidden="true">↗</span>
+                </div>
 
-    <div class="block cursor-block" data-motion="block">
-      <div class="cmd">
-        <span class="prompt">$</span>
-        <span class="term-cursor"></span>
-      </div>
+                <div class="project-tags">
+                  <span class="project-cat font-mono">{project.category}</span>
+                  {project.featured && (
+                    <span class="featured-pill font-mono">精选</span>
+                  )}
+                </div>
+
+                <h3 class="project-name">{project.name}</h3>
+                <p class="project-summary">{project.summary}</p>
+                <span class="project-repo font-mono">{project.repo}</span>
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
     </div>
   </section>
 </Layout>
 
 <style>
-  .about {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-    padding: 1rem 0;
+  .about-page {
+    padding: 0.5rem 0 1.5rem;
   }
-  .block {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    padding: 1.125rem 1.25rem;
-  }
-  .intro-panel {
-    background:
-      linear-gradient(135deg, rgba(var(--accent-rgb), 0.11), transparent 42%),
-      rgba(var(--surface-rgb), 0.82);
-  }
-  .cursor-block {
-    padding: 0.25rem 0 0;
-  }
-  .cmd { font-size: 1.0625rem; color: var(--text-primary); }
-  .prompt { color: var(--accent); margin-right: 0.5rem; }
-  .out {
-    color: var(--text-secondary);
-    font-size: 1rem;
-    line-height: 1.75;
-    padding-left: 0;
-    margin: 0;
-    font-family: inherit;
-    white-space: pre-wrap;
-    background: transparent;
-    border: 0;
-  }
-  .link {
-    color: var(--accent);
-    border-bottom: 1px dashed var(--accent-dim);
-  }
-  .link:hover { border-bottom-style: solid; }
 
-  .stats {
+  .bento-grid {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 1.25rem;
-    padding-left: 0;
+    gap: 1.125rem;
   }
-  @media (min-width: 768px) {
-    .stats { grid-template-columns: 1fr 1fr; }
+
+  .span-4,
+  .span-8,
+  .span-12 {
+    grid-column: span 1;
+    min-width: 0;
   }
-  .stat {
+
+  @media (min-width: 640px) {
+    .bento-grid {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .span-4,
+    .span-8,
+    .span-12 {
+      grid-column: span 6;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .bento-grid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+
+    .span-4 {
+      grid-column: span 4;
+    }
+
+    .span-8 {
+      grid-column: span 8;
+    }
+
+    .span-12 {
+      grid-column: span 12;
+    }
+  }
+
+  .card-inner {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .eyebrow {
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  /* Bio Card */
+  .bio-card {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(1.5rem, 3.2vw, 2.25rem);
+  }
+
+  .bio-wash {
+    position: absolute;
+    inset: -28% auto auto -18%;
+    width: 24rem;
+    height: 24rem;
+    border-radius: 999px;
+    background: radial-gradient(
+      circle,
+      rgba(var(--accent-rgb), 0.18) 0%,
+      rgba(var(--accent-rgb), 0.04) 48%,
+      transparent 74%
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .bio-inner {
+    gap: 1.5rem;
+  }
+
+  .identity-row {
+    display: flex;
+    align-items: center;
+    gap: 1.125rem;
+    flex-wrap: wrap;
+  }
+
+  .monogram {
+    width: 4.25rem;
+    height: 4.25rem;
+    border-radius: 20px;
+    display: grid;
+    place-items: center;
+    font-size: 1.95rem;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    color: var(--accent);
+    background: linear-gradient(
+      135deg,
+      rgba(var(--accent-rgb), 0.2),
+      rgba(var(--elevated-rgb), 0.8)
+    );
+    border: 1px solid rgba(var(--accent-rgb), 0.35);
+    box-shadow: 0 8px 24px -10px rgba(var(--accent-rgb), 0.45);
+    flex-shrink: 0;
+  }
+
+  .identity-meta {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    padding: 0.875rem 1.125rem;
-    border: 1px solid var(--border-default);
-    border-radius: 8px;
-    background: rgba(var(--elevated-rgb), 0.54);
-    font-size: 0.875rem;
-    box-shadow: var(--shadow-sharp);
+    min-width: 0;
   }
-  .stat-head {
+
+  .identity-meta h1 {
+    margin: 0;
+    font-size: clamp(1.85rem, 3.4vw, 2.45rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: var(--text-primary);
+  }
+
+  .identity-pills {
     display: flex;
-    align-items: baseline;
-    gap: 0.75rem;
+    flex-wrap: wrap;
+    gap: 0.45rem;
   }
-  .key { color: var(--accent); font-weight: 600; text-transform: uppercase; letter-spacing: 0; }
-  .muted { color: var(--text-muted); }
-  .val.muted {
+
+  .status-pill,
+  .loc-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.76rem;
+    padding: 0.3rem 0.7rem;
+    color: var(--text-secondary);
+    background: rgba(var(--elevated-rgb), 0.6);
+    pointer-events: none;
+  }
+
+  .loc-pill {
+    color: var(--text-muted);
+  }
+
+  .bio-paragraphs {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .bio-text {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.8;
+    color: var(--text-secondary);
+    text-wrap: pretty;
+  }
+
+  .poem-callout {
+    margin: auto 0 0;
+    padding: 1rem 1.15rem;
+    border-radius: var(--radius-sub);
+    border: 1px solid var(--border-subtle);
+    border-left: 3px solid var(--accent);
+    background: rgba(var(--elevated-rgb), 0.5);
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .poem-line {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    line-height: 1.6;
+  }
+
+  .poem-note {
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+
+  /* Connect Card */
+  .connect-card {
+    padding: clamp(1.375rem, 2.5vw, 1.875rem);
+  }
+
+  .connect-inner {
+    gap: 1.125rem;
+  }
+
+  .connect-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .connect-head h2,
+  .stack-head h2,
+  .projects-title-wrap h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--text-primary);
+  }
+
+  .social-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .social-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.8rem 0.95rem;
+    border-radius: var(--radius-sub);
+    border: 1px solid var(--border-subtle);
+    background: rgba(var(--elevated-rgb), 0.48);
+    transition: border-color 200ms ease, background 200ms ease, transform 220ms var(--ease-spring);
+  }
+
+  .social-row:hover {
+    border-color: rgba(var(--accent-rgb), 0.34);
+    background: rgba(var(--elevated-rgb), 0.82);
+    transform: translateY(-1px);
+  }
+
+  .social-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
+  .social-label {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    transition: color 180ms ease;
+  }
+
+  .social-row:hover .social-label {
+    color: var(--accent);
+  }
+
+  .social-handle {
+    font-size: 0.74rem;
+    color: var(--text-muted);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .bar {
-    color: var(--accent-dim);
-    line-height: 1;
-    letter-spacing: 0;
-    overflow: hidden;
+
+  .social-arrow {
+    color: var(--text-faint);
+    font-size: 0.95rem;
+    flex-shrink: 0;
+    transition: transform 220ms var(--ease-spring), color 180ms ease;
   }
-  .bar span { color: var(--accent); }
-  .stat-foot {
+
+  .social-row:hover .social-arrow {
+    color: var(--accent);
+    transform: translate(2px, -1px);
+  }
+
+  .connect-cta {
+    margin-top: auto;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .cta-arrow {
+    display: inline-block;
+    transition: transform 200ms var(--ease-spring);
+  }
+
+  .connect-cta:hover .cta-arrow {
+    transform: translateX(3px);
+  }
+
+  /* Tech Stack Card */
+  .stack-card {
+    padding: clamp(1.375rem, 2.8vw, 2rem);
+  }
+
+  .stack-inner {
+    gap: 1.35rem;
+  }
+
+  .stack-head {
     display: flex;
-    gap: 0.5rem;
-    color: var(--text-muted);
-    font-size: 0.8125rem;
+    flex-direction: column;
+    gap: 0.35rem;
   }
-  .num { color: var(--text-primary); }
-  .sep { color: var(--text-faint); }
+
+  .stack-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  @media (min-width: 768px) {
+    .stack-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.5rem;
+    }
+  }
+
+  .stack-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 1.1rem 1.15rem;
+    border-radius: var(--radius-sub);
+    border: 1px solid var(--border-subtle);
+    background: rgba(var(--elevated-rgb), 0.38);
+  }
+
+  .group-head {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+
+  .group-head h3 {
+    margin: 0;
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .group-dot {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+
+  .accent-amber .group-dot {
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.55);
+  }
+
+  .accent-cyan .group-dot {
+    background: var(--cyan);
+    box-shadow: 0 0 10px rgba(var(--cyan-rgb), 0.55);
+  }
+
+  .accent-green .group-dot {
+    background: var(--green);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--green) 55%, transparent);
+  }
+
+  .tech-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .tech-pill {
+    font-size: 0.8rem;
+    padding: 0.34rem 0.72rem;
+    color: var(--text-secondary);
+    transition:
+      transform 200ms var(--ease-spring),
+      border-color 180ms ease,
+      color 180ms ease,
+      background 180ms ease;
+  }
+
+  .accent-amber .tech-pill:hover {
+    color: var(--accent);
+    border-color: rgba(var(--accent-rgb), 0.42);
+    background: rgba(var(--accent-rgb), 0.1);
+    transform: translateY(-2px);
+  }
+
+  .accent-cyan .tech-pill:hover {
+    color: var(--cyan);
+    border-color: rgba(var(--cyan-rgb), 0.42);
+    background: rgba(var(--cyan-rgb), 0.1);
+    transform: translateY(-2px);
+  }
+
+  .accent-green .tech-pill:hover {
+    color: var(--green);
+    border-color: color-mix(in srgb, var(--green) 42%, transparent);
+    background: color-mix(in srgb, var(--green) 10%, transparent);
+    transform: translateY(-2px);
+  }
+
+  /* Projects Section */
+  .projects-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+    margin-top: 0.375rem;
+  }
+
+  .projects-bar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0 0.25rem;
+    flex-wrap: wrap;
+  }
+
+  .projects-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+  }
+
+  .count-badge {
+    font-size: 0.74rem;
+    padding: 0.2rem 0.62rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-subtle);
+    background: rgba(var(--elevated-rgb), 0.65);
+    color: var(--text-muted);
+  }
+
+  .section-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--accent);
+    transition: color 180ms ease;
+    white-space: nowrap;
+  }
+
+  .section-link:hover {
+    color: var(--accent-soft);
+  }
+
+  .link-arrow {
+    display: inline-block;
+    transition: transform 200ms var(--ease-spring);
+  }
+
+  .section-link:hover .link-arrow {
+    transform: translate(2px, -2px);
+  }
+
+  .projects-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .projects-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .projects-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .project-card {
+    padding: 1.25rem;
+    display: flex;
+    min-width: 0;
+  }
+
+  .project-inner {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    width: 100%;
+  }
+
+  .project-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .project-lang {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    font-size: 0.74rem;
+    color: var(--text-muted);
+  }
+
+  .lang-dot {
+    width: 0.52rem;
+    height: 0.52rem;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+
+  .project-ext {
+    font-size: 0.9rem;
+    color: var(--text-faint);
+    transition: transform 220ms var(--ease-spring), color 180ms ease;
+  }
+
+  .project-card:hover .project-ext {
+    color: var(--accent);
+    transform: translate(2px, -2px);
+  }
+
+  .project-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+  }
+
+  .project-cat {
+    font-size: 0.68rem;
+    color: var(--cyan);
+    background: rgba(var(--cyan-rgb), 0.1);
+    border: 1px solid rgba(var(--cyan-rgb), 0.22);
+    border-radius: var(--radius-pill);
+    padding: 0.14rem 0.52rem;
+  }
+
+  .featured-pill {
+    font-size: 0.68rem;
+    color: var(--accent);
+    background: rgba(var(--accent-rgb), 0.12);
+    border: 1px solid rgba(var(--accent-rgb), 0.26);
+    border-radius: var(--radius-pill);
+    padding: 0.14rem 0.52rem;
+  }
+
+  .project-name {
+    margin: 0.15rem 0 0;
+    font-size: 1.06rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--text-primary);
+    transition: color 180ms ease;
+  }
+
+  .project-card:hover .project-name {
+    color: var(--accent);
+  }
+
+  .project-summary {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.65;
+    color: var(--text-secondary);
+  }
+
+  .project-repo {
+    margin-top: auto;
+    padding-top: 0.5rem;
+    font-size: 0.72rem;
+    color: var(--text-faint);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 </style>
