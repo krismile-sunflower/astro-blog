@@ -3,6 +3,7 @@
 
 :root {
     --bg: #08090a;
+    --bg-top: #111827;
     --bg-rgb: 8, 9, 10;
     --surface: #111315;
     --surface-rgb: 17, 19, 21;
@@ -13,8 +14,8 @@
     --border-strong: #55606b;
     --text-primary: #f3f0e8;
     --text-secondary: #bbb5aa;
-    --text-muted: #837d72;
-    --text-faint: #393f46;
+    --text-muted: #8f887b;
+    --text-faint: #4c545e;
     --accent: #f5b042;
     --accent-soft: #ffd28a;
     --accent-dim: #a3741f;
@@ -30,6 +31,7 @@
 
 html.light {
     --bg: #f7f4ec;
+    --bg-top: #efe8d8;
     --bg-rgb: 247, 244, 236;
     --surface: #fffdf7;
     --surface-rgb: 255, 253, 247;
@@ -39,9 +41,9 @@ html.light {
     --border-default: #cbbda8;
     --border-strong: #9c8c76;
     --text-primary: #211d18;
-    --text-secondary: #574f45;
-    --text-muted: #7d7163;
-    --text-faint: #c9bdab;
+    --text-secondary: #4c443b;
+    --text-muted: #62584c;
+    --text-faint: #9a8d7a;
     --accent: #b94816;
     --accent-soft: #d66a25;
     --accent-dim: #8d3515;
@@ -62,6 +64,7 @@ html {
     color: var(--text-primary);
     background-color: var(--bg);
     letter-spacing: 0;
+    scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -77,10 +80,10 @@ body {
     padding: 0;
     min-height: 100vh;
     background:
-        radial-gradient(circle at 15% 6%, rgba(var(--accent-rgb), 0.16), transparent 28rem),
-        radial-gradient(circle at 84% 8%, color-mix(in oklab, var(--cyan) 18%, transparent), transparent 26rem),
-        linear-gradient(180deg, color-mix(in oklab, var(--bg) 92%, #111827), var(--bg) 34rem);
-    overflow-x: hidden;
+        radial-gradient(circle at 15% 6%, rgba(var(--accent-rgb), 0.14), transparent 28rem),
+        radial-gradient(circle at 84% 8%, color-mix(in oklab, var(--cyan) 16%, transparent), transparent 26rem),
+        linear-gradient(180deg, color-mix(in oklab, var(--bg) 92%, var(--bg-top)), var(--bg) 34rem);
+    overflow-x: clip;
 }
 
 body::before {
@@ -106,6 +109,10 @@ body::after {
     background-image:
         repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 3px);
     mix-blend-mode: soft-light;
+}
+
+html.light body::after {
+    opacity: 0.14;
 }
 
 ::selection {
@@ -177,13 +184,103 @@ code {
 }
 
 pre {
-    background: color-mix(in oklab, var(--surface) 92%, var(--accent) 8%) !important;
+    background: color-mix(in oklab, var(--surface) 96%, var(--elevated) 4%);
     border: 1px solid var(--border-default);
     border-radius: 6px;
     padding: 1rem 1.25rem;
     overflow-x: auto;
-    line-height: 1.6;
+    line-height: 1.65;
     font-size: 0.9375rem;
+}
+
+pre.astro-code {
+    background-color: var(--surface) !important;
+    border-color: var(--border-default);
+}
+
+html.dark .astro-code,
+html.dark .astro-code span {
+    color: var(--shiki-dark) !important;
+    background-color: transparent !important;
+}
+
+html.light .astro-code,
+html.light .astro-code span {
+    background-color: transparent !important;
+}
+
+.md-code-block {
+    margin: 1.5rem 0;
+    overflow: hidden;
+    border: 1px solid var(--border-default);
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: var(--shadow-sharp);
+}
+
+.md-code-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.4rem;
+    padding: 0.45rem 0.875rem;
+    border-bottom: 1px solid var(--border-subtle);
+    background: rgba(var(--elevated-rgb), 0.78);
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+}
+
+.md-code-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+}
+
+.md-code-lang {
+    margin-left: 0.125rem;
+    padding: 0.1rem 0.5rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+    color: var(--cyan);
+    background: rgba(var(--surface-rgb), 0.65);
+    font-size: 0.75rem;
+    line-height: 1.4;
+}
+
+.md-code-copy {
+    margin-left: auto;
+    flex-shrink: 0;
+    padding: 0.2rem 0.625rem;
+    border: 1px solid var(--border-default);
+    border-radius: 999px;
+    background: rgba(var(--surface-rgb), 0.75);
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: color 150ms ease, border-color 150ms ease, background 150ms ease;
+}
+
+.md-code-copy:hover {
+    color: var(--accent);
+    border-color: var(--accent-dim);
+    background: rgba(var(--elevated-rgb), 0.9);
+}
+
+.md-code-copy.copied {
+    color: var(--green);
+    border-color: var(--green);
+}
+
+.md-code-block pre.astro-code {
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 1rem 1.125rem !important;
+    background: transparent !important;
+    overflow-x: auto;
 }
 
 .site-backdrop {
@@ -436,6 +533,10 @@ hr {
     max-width: 70ch;
 }
 
+.prose :is(h1, h2, h3, h4, h5, h6) {
+    scroll-margin-top: 6rem;
+}
+
 .prose h1, .prose h2, .prose h3, .prose h4 {
     color: var(--text-primary);
     margin-top: 2em;
@@ -447,6 +548,11 @@ hr {
 .prose h4::before { content: "#### "; color: var(--text-muted); }
 
 .prose p { margin: 1em 0; }
+
+.prose strong {
+    color: var(--text-primary);
+    font-weight: 600;
+}
 
 .prose a {
     color: var(--accent);
@@ -470,9 +576,50 @@ hr {
     margin: 1em 0;
 }
 
-.prose li { margin: 0.25em 0; }
+.prose ul {
+    list-style-type: disc;
+}
 
-.prose ul > li::marker { color: var(--accent-dim); }
+.prose ol {
+    list-style-type: decimal;
+}
+
+.prose li { margin: 0.35em 0; }
+
+.prose ul > li::marker,
+.prose ol > li::marker {
+    color: var(--accent-dim);
+}
+
+.prose table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    margin: 1.5em 0;
+    font-size: 0.9375rem;
+}
+
+.prose thead {
+    background: rgba(var(--elevated-rgb), 0.72);
+}
+
+.prose th,
+.prose td {
+    padding: 0.625rem 0.875rem;
+    border: 1px solid var(--border-default);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.prose th {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.prose tbody tr:nth-child(even) {
+    background: rgba(var(--surface-rgb), 0.52);
+}
 
 .prose img {
     border: 1px solid var(--border-default);
@@ -487,6 +634,9 @@ hr {
 
 /* respect reduced motion */
 @media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
     *, *::before, *::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;

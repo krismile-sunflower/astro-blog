@@ -212,6 +212,15 @@ export default function SearchPalette() {
     else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight + 4;
   }, [active, rows.length]);
 
+  const meta = useMemo(() => {
+    if (status === "loading") return "loading engine…";
+    if (status === "missing") return "index missing";
+    if (status === "searching") return "searching…";
+    if (query && rows.length === 0) return "no matches";
+    if (query) return `${rows.length} match${rows.length > 1 ? "es" : ""}`;
+    return "pagefind ready";
+  }, [status, rows.length, query]);
+
   if (!open) return null;
 
   const go = (url: string) => {
@@ -232,15 +241,6 @@ export default function SearchPalette() {
       if (row) go(row.url);
     }
   };
-
-  const meta = useMemo(() => {
-    if (status === "loading") return "loading engine…";
-    if (status === "missing") return "index missing";
-    if (status === "searching") return "searching…";
-    if (query && rows.length === 0) return "no matches";
-    if (query) return `${rows.length} match${rows.length > 1 ? "es" : ""}`;
-    return "pagefind ready";
-  }, [status, rows.length, query]);
 
   return (
     <div class="sp-backdrop" ref={backdropRef} onClick={closePalette}>
@@ -456,12 +456,12 @@ export default function SearchPalette() {
           overflow: hidden;
         }
         /* Pagefind 高亮 <mark> 标签的样式 */
-        .sp-desc :global(mark) {
+        .sp-desc mark {
           background: transparent;
           color: var(--accent);
           font-weight: 600;
         }
-        .sp-row-active .sp-desc :global(mark) { color: var(--accent-soft); }
+        .sp-row-active .sp-desc mark { color: var(--accent-soft); }
 
         .sp-tags {
           margin-top: 0.375rem;

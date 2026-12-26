@@ -15,7 +15,11 @@ export default function LevitationMenu() {
   const backdropRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (typeof window !== "undefined") setCurrent(window.location.pathname);
+    if (typeof window === "undefined") return;
+    const syncPath = () => setCurrent(window.location.pathname);
+    syncPath();
+    document.addEventListener("astro:page-load", syncPath);
+    return () => document.removeEventListener("astro:page-load", syncPath);
   }, []);
 
   useEffect(() => {
@@ -86,6 +90,7 @@ export default function LevitationMenu() {
                   <a
                     href={it.href}
                     class={`panel-link ${current === it.href ? "active" : ""}`}
+                    onClick={() => setOpen(false)}
                   >
                     <span class="bracket">[</span>
                     <span class="label">{it.label}</span>

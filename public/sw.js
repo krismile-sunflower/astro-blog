@@ -1,14 +1,14 @@
 // 缓存的版本号
-const VERSION = "v1";
+const VERSION = "v2";
 
 // 缓存名称
-const CACHE_NAME = `period-tracker-${VERSION}`;
+const CACHE_NAME = `krismile-blog-${VERSION}`;
 
 // 需要缓存的静态资源名称
 const APP_STATIC_RESOURCES = [
   "/",
   "/favicon.svg",
-  "/mainfest.json",
+  "/manifest.json",
   "/offline",
   "/sw.js"
 ];
@@ -18,7 +18,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
-      cache.addAll(APP_STATIC_RESOURCES);
+      await cache.addAll(APP_STATIC_RESOURCES);
     })()
   );
 });
@@ -40,49 +40,42 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// 网络请求拦截，存储页面缓存
+// 网络请求拦截，采用同源 GET 网络优先策略并在离线时回退缓存
 self.addEventListener("fetch", (event) => {
-  const url = new URL(event.request.url);
-  // 过滤掉 chrome-extension 协议的请求
-  if (url.protocol === 'chrome-extension:') {
+  if (event.request.method !== "GET") {
     return;
   }
-  // 过滤掉api
-  if (url.pathname.startsWith('/api')) {
-    return;
-  }
-  
-  if (url.pathname.startsWith('/')) {
-    // 如何判断是否有网络
-    if (!navigator.onLine) {
-      event.respondWith(
-        caches.match(event.request).then((response) => {
-          return response || fetch(event.request).then((response) => {
-            return caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, response.clone());
-              return response;
-            });
-          }).catch(() => caches.match('/offline'));
-        })
-      );
-    } else {
-      // 有网络的时候直接跳过缓存数据
-      event.respondWith(
-        fetch(event.request).then((response) => {
-          return caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, response.clone());
-            return response;
-          });
-        })
-      );
-    }
 
-    
-  } else {
-    event.respondWith(
-      caches.match(event.request).then((response) => {
-        return response || fetch(event.request);
-      }).catch(() => caches.match('/offline'))
-    );
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) {
+    return;
   }
+
+  // 过滤掉 API 和 Pagefind 索引请求
+  if (url.pathname.startsWith("/api") || url.pathname.startsWith("/pagefind")) {
+    return;
+  }
+
+  event.respondWith(
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.ok && response.type === "basic") {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, clone);
+          });
+        }
+        return response;
+      })
+      .catch(async () => {
+        const cached = await caches.match(event.request);
+        if (cached) {
+          return cached;
+        }
+        if (event.request.mode === "navigate") {
+          return caches.match("/offline");
+        }
+        return Response.error();
+      })
+  );
 });

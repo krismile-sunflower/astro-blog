@@ -1,6 +1,5 @@
 ---
 import Layout from "../layouts/Layout.astro";
-export const prerender = false;
 import * as os from "os";
 
 const hostName = os.hostname();
@@ -53,7 +52,7 @@ function bar(pct: number, width = 24) {
 }
 ---
 
-<Layout title="">
+<Layout title="" pageTitle="关于">
   <section class="about">
     <!-- whoami -->
     <div class="block terminal-panel intro-panel" data-motion="panel">
@@ -111,7 +110,7 @@ function bar(pct: number, width = 24) {
     <!-- contact -->
     <div class="block terminal-panel" data-motion="block">
       <div class="cmd"><span class="prompt">$</span> cat contact.txt</div>
-      <pre class="out">github   <a href="https://github.com" class="link">github.com/krismile</a>
+      <pre class="out">github   <a href="https://github.com/krismile-sunflower" class="link" target="_blank" rel="noopener noreferrer">github.com/krismile-sunflower</a>
 rss      <a href="/rss.xml" class="link">/rss.xml</a>
 </pre>
     </div>

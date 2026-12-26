@@ -5,14 +5,18 @@ import { remarkReadingTime } from './remark-reading-time.mjs';
 import tailwind from "@astrojs/tailwind";
 import icon from "astro-icon";
 import pagefind from "astro-pagefind";
+import sitemap from "@astrojs/sitemap";
 
 // https://astro.build/config
 export default defineConfig({
-  site: "http://localhost:4321",
+  site: "https://astro-blog-gamma-eight.vercel.app",
   prefetch: true,
   markdown: {
     shikiConfig: {
-      theme: 'dracula',
+      themes: {
+        light: 'github-light',
+        dark: 'dracula',
+      },
       langs: [],
       wrap: true,
       transformers: []
@@ -24,6 +28,8 @@ export default defineConfig({
     compat: true
   }), mdx(), tailwind(), icon({
     iconDir: "src/icons"
+  }), sitemap({
+    filter: (page) => !page.endsWith('/offline/')
   }), pagefind()],
   experimental: {
 

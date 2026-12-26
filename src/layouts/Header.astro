@@ -65,7 +65,7 @@ const navItems = [
     left: 0;
     right: 0;
     z-index: 100;
-    padding: 0.65rem 0.75rem 0;
+    padding: 0.65rem 1rem 0;
     background: linear-gradient(180deg, rgba(var(--bg-rgb), 0.88), rgba(var(--bg-rgb), 0.36) 78%, transparent);
     pointer-events: none;
   }
@@ -89,9 +89,11 @@ const navItems = [
   }
 
   @media (min-width: 640px) {
+    .header { padding: 0.65rem 1.5rem 0; }
     .header-inner { padding: 0.625rem 1rem; }
   }
   @media (min-width: 1024px) {
+    .header { padding: 0.65rem 2.5rem 0; }
     .header-inner { padding: 0.6875rem 1.125rem; }
   }
 
@@ -101,6 +103,11 @@ const navItems = [
     gap: 0.875rem;
     min-width: 0;
     flex: 1;
+  }
+  @media (max-width: 480px) {
+    .header-left .dots { display: none; }
+    .header-left .cwd,
+    .header-left .sep { display: none; }
   }
 
   .brand {

@@ -5,23 +5,47 @@ import "../styles/global.css";
 import { ViewTransitions } from "astro:transitions";
 import LevitationMenu from "@components/LevitationMenu";
 import SearchPalette from "@components/SearchPalette";
-const { title } = Astro.props;
+interface Props {
+  title?: string;
+  pageTitle?: string;
+  description?: string;
+  image?: string;
+  ogType?: "website" | "article";
+  pubDate?: Date | string;
+  tags?: string[];
+}
+
+const {
+  title,
+  pageTitle,
+  description,
+  image,
+  ogType = "website",
+  pubDate,
+  tags = [],
+} = Astro.props;
 const { pathname } = Astro.locals;
 const cwd = pathname === "/" ? "~" : "~" + pathname.replace(/\/$/, "");
-const displayTitle = title || "krismile.blog";
+const displayTitle = pageTitle
+  ? `${pageTitle} · krismile.blog`
+  : title
+    ? `${title} · krismile.blog`
+    : "krismile.blog";
+const metaDescription = description || "因为热爱 拥抱未来 — 写代码、读书，记录工程与技术思考";
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const ogImageURL = new URL(image || "/thumb.jpg", Astro.site).href;
+const publishedISO = pubDate
+  ? (pubDate instanceof Date ? pubDate : new Date(pubDate)).toISOString()
+  : undefined;
 ---
 
 <html lang="zh-cn" class="dark">
   <head>
     <meta charset="utf-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link
-      rel="alternate"
-      type="application/rss+xml"
-      title="RSS"
-      href="/rss.xml"
-    />
-    <link rel="manifest" href="/mainfest.json" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="canonical" href={canonicalURL} />
+    <link rel="sitemap" href="/sitemap-index.xml" />
     <link
       rel="alternate"
       type="application/rss+xml"
@@ -29,8 +53,48 @@ const displayTitle = title || "krismile.blog";
       href={new URL("rss.xml", Astro.site)}
     />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={metaDescription} />
     <meta name="generator" content={Astro.generator} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content="krismile.blog" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:title" content={displayTitle} />
+    <meta property="og:description" content={metaDescription} />
+    <meta property="og:image" content={ogImageURL} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={displayTitle} />
+    <meta name="twitter:description" content={metaDescription} />
+    <meta name="twitter:image" content={ogImageURL} />
+    {ogType === "article" && publishedISO && (
+      <meta property="article:published_time" content={publishedISO} />
+    )}
+    {ogType === "article" && tags.map((tag) => (
+      <meta property="article:tag" content={tag} />
+    ))}
     <title>{displayTitle}</title>
+    <script is:inline>
+      (() => {
+        const applyTheme = (root) => {
+          let saved = null;
+          try {
+            saved = localStorage.getItem("theme");
+          } catch {}
+          const theme = saved === "light" || saved === "dark" ? saved : "dark";
+          root.classList.toggle("dark", theme === "dark");
+          root.classList.toggle("light", theme === "light");
+          if (saved) root.setAttribute("data-theme", "manual");
+          else root.removeAttribute("data-theme");
+        };
+        applyTheme(document.documentElement);
+        if (!window.__krismileThemeBound) {
+          window.__krismileThemeBound = true;
+          document.addEventListener("astro:before-swap", (e) => {
+            applyTheme(e.newDocument.documentElement);
+          });
+        }
+      })();
+    </script>
     <ViewTransitions />
   </head>
   <body>
@@ -41,22 +105,24 @@ const displayTitle = title || "krismile.blog";
     <div class="min-h-screen flex flex-col site-shell" data-motion-root>
       <Header cwd={cwd} />
 
-      <main class="flex-grow w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 pt-24 sm:pt-28 pb-16">
-        {title && (
-          <header class="page-title" data-motion="panel">
-            <div class="text-base text-term-text-muted mb-2">
-              <span class="term-prompt">$</span> cat
-              <span class="ml-2 text-term-text-secondary">{(title + ".md").toLowerCase().replace(/\s+/g, "-")}</span>
-            </div>
-            <h1 class="text-3xl sm:text-4xl md:text-[2.5rem] font-semibold text-term-text-primary">
-              {title}
-            </h1>
-          </header>
-        )}
-        <slot />
+      <main class="flex-grow w-full px-4 sm:px-6 lg:px-10 pt-24 sm:pt-28 pb-16">
+        <div class="w-full max-w-[var(--site-max-width)] mx-auto">
+          {title && (
+            <header class="page-title" data-motion="panel">
+              <div class="text-base text-term-text-muted mb-2">
+                <span class="term-prompt">$</span> cat
+                <span class="ml-2 text-term-text-secondary">{(title + ".md").toLowerCase().replace(/\s+/g, "-")}</span>
+              </div>
+              <h1 class="text-3xl sm:text-4xl md:text-[2.5rem] font-semibold text-term-text-primary">
+                {title}
+              </h1>
+            </header>
+          )}
+          <slot />
+        </div>
       </main>
 
-      <div class="fixed bottom-6 right-4 sm:hidden z-50">
+      <div class="fixed bottom-6 right-4 md:hidden z-50">
         <LevitationMenu client:load />
       </div>
 

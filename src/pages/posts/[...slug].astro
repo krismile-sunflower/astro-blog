@@ -3,15 +3,41 @@ import { getCollection } from 'astro:content';
 import MarkdownPostLayout from '../../layouts/MarkdownPostLayout.astro';
 
 export async function getStaticPaths() {
-  const blogEntries = await getCollection('posts');
-  return blogEntries.map(entry => ({
-    params: { slug: entry.slug }, props: { entry },
+  const blogEntries = (await getCollection('posts')).sort(
+    (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+  );
+  return blogEntries.map((entry, i) => ({
+    params: { slug: entry.slug },
+    props: {
+      entry,
+      prevPost:
+        i > 0
+          ? {
+              slug: blogEntries[i - 1].slug,
+              title: blogEntries[i - 1].data.title,
+              pubDate: blogEntries[i - 1].data.pubDate,
+            }
+          : null,
+      nextPost:
+        i < blogEntries.length - 1
+          ? {
+              slug: blogEntries[i + 1].slug,
+              title: blogEntries[i + 1].data.title,
+              pubDate: blogEntries[i + 1].data.pubDate,
+            }
+          : null,
+    },
   }));
 }
 
-const { entry } = Astro.props;
-const { Content, remarkPluginFrontmatter } = await entry.render();
+const { entry, prevPost, nextPost } = Astro.props;
+const { Content, headings, remarkPluginFrontmatter } = await entry.render();
 ---
-<MarkdownPostLayout frontmatter={{...entry.data, minutesRead: remarkPluginFrontmatter.minutesRead }} data={entry.body}>
+<MarkdownPostLayout
+  frontmatter={{ ...entry.data, minutesRead: remarkPluginFrontmatter.minutesRead }}
+  headings={headings}
+  prevPost={prevPost}
+  nextPost={nextPost}
+>
   <Content />
 </MarkdownPostLayout>

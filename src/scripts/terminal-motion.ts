@@ -75,7 +75,8 @@ function bootTerminalMotion() {
             autoAlpha: 1,
             y: 0,
             scale: 1,
-            stagger: { each: 0.045, from: "start" },
+            stagger: { amount: 0.24, from: "start" },
+            clearProps: "transform,willChange",
           }
         );
       }
