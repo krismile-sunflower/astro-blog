@@ -12,7 +12,10 @@ export default defineConfig({
   prefetch: true,
   markdown: {
     shikiConfig: {
-      theme: 'dracula',
+      themes: {
+        light: 'github-light',
+        dark: 'dracula',
+      },
       langs: [],
       wrap: true,
       transformers: []

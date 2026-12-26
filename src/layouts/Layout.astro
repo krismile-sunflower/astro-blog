@@ -69,22 +69,24 @@ const metaDescription = description || "因为热爱 拥抱未来 — 写代码�
     <div class="min-h-screen flex flex-col site-shell" data-motion-root>
       <Header cwd={cwd} />
 
-      <main class="flex-grow w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 pt-24 sm:pt-28 pb-16">
-        {title && (
-          <header class="page-title" data-motion="panel">
-            <div class="text-base text-term-text-muted mb-2">
-              <span class="term-prompt">$</span> cat
-              <span class="ml-2 text-term-text-secondary">{(title + ".md").toLowerCase().replace(/\s+/g, "-")}</span>
-            </div>
-            <h1 class="text-3xl sm:text-4xl md:text-[2.5rem] font-semibold text-term-text-primary">
-              {title}
-            </h1>
-          </header>
-        )}
-        <slot />
+      <main class="flex-grow w-full px-4 sm:px-6 lg:px-10 pt-24 sm:pt-28 pb-16">
+        <div class="w-full max-w-[var(--site-max-width)] mx-auto">
+          {title && (
+            <header class="page-title" data-motion="panel">
+              <div class="text-base text-term-text-muted mb-2">
+                <span class="term-prompt">$</span> cat
+                <span class="ml-2 text-term-text-secondary">{(title + ".md").toLowerCase().replace(/\s+/g, "-")}</span>
+              </div>
+              <h1 class="text-3xl sm:text-4xl md:text-[2.5rem] font-semibold text-term-text-primary">
+                {title}
+              </h1>
+            </header>
+          )}
+          <slot />
+        </div>
       </main>
 
-      <div class="fixed bottom-6 right-4 sm:hidden z-50">
+      <div class="fixed bottom-6 right-4 md:hidden z-50">
         <LevitationMenu client:load />
       </div>
 

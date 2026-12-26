@@ -27,6 +27,12 @@ const buildHash = Math.random().toString(36).slice(2, 9);
     padding: 0 1rem 1rem;
     background: transparent;
   }
+  @media (min-width: 640px) {
+    .footer { padding: 0 1.5rem 1rem; }
+  }
+  @media (min-width: 1024px) {
+    .footer { padding: 0 2.5rem 1rem; }
+  }
   .footer-inner {
     max-width: var(--site-max-width);
     margin: 0 auto;
