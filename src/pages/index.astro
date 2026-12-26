@@ -1,12 +1,25 @@
 ---
 import Layout from "@layouts/Layout.astro";
 import { getCollection } from "astro:content";
+import { SITE, PROJECTS } from "../data/site";
 
 const allPosts = (await getCollection("posts")).sort(
   (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
 );
 const recent = allPosts.slice(0, 5);
+const featuredPost = recent[0];
+const morePosts = recent.slice(1, 5);
 const total = allPosts.length;
+
+const tagCounts = allPosts.reduce<Record<string, number>>((acc, p) => {
+  for (const t of p.data.tags) acc[t] = (acc[t] ?? 0) + 1;
+  return acc;
+}, {});
+const sortedTags = Object.entries(tagCounts).sort(
+  (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-CN")
+);
+const maxTagCount = sortedTags[0]?.[1] ?? 1;
+const featuredProjects = PROJECTS.filter((p) => p.featured);
 
 function pad(n: number, w = 2) {
   return n.toString().padStart(w, "0");
@@ -14,442 +27,1031 @@ function pad(n: number, w = 2) {
 function fmtDate(d: Date) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
-function size(s: string) {
-  return pad(Math.min(99, Math.max(1, s.length)), 2);
+function tagTier(count: number) {
+  const ratio = count / maxTagCount;
+  if (count > 1 && ratio >= 0.75) return "high";
+  if (count > 1 && ratio >= 0.45) return "mid";
+  return "low";
 }
-
-const commands = [
-  { label: "home",  href: "/" },
-  { label: "blog",  href: "/blog" },
-  { label: "tags",  href: "/tags" },
-  { label: "about", href: "/about" },
-];
 ---
 
 <Layout title="">
-  <section class="home">
-    <div class="terminal-panel hero-terminal" data-motion="shell">
-      <div class="terminal-titlebar">
-        <span class="terminal-dots" aria-hidden="true">
-          <span class="terminal-dot red"></span>
-          <span class="terminal-dot yellow"></span>
-          <span class="terminal-dot green"></span>
-        </span>
-        <span class="window-title">~/krismile.blog</span>
-        <span class="window-meta">interactive shell</span>
-      </div>
+  <section class="bento-home">
+    <div class="bento-grid">
+      <!-- Card 1: Hero -->
+      <article class="bento-card hero-card span-8" data-animate="hero" data-spotlight data-tilt>
+        <div class="hero-wash" aria-hidden="true"></div>
+        <div class="card-inner hero-inner">
+          <div class="hero-top">
+            <span class="bento-pill status-pill">
+              <span class="live-pulse" aria-hidden="true"></span>
+              <span>{SITE.statusBadge}</span>
+            </span>
+            <span class="bento-pill clock-pill font-mono" aria-live="off">
+              <span id="clock-line">--:--:-- {SITE.locationLabel}</span>
+            </span>
+          </div>
 
-      <div class="hero-grid">
-        <div class="hero-copy" data-motion="block">
-          <div class="terminal-command"><span class="prompt">$</span> whoami</div>
-          <h1>因为热爱 拥抱未来</h1>
-          <p>写代码、读书，也把那些短暂发亮的工程片段留下来。</p>
+          <div class="hero-body">
+            <h1>{SITE.headline}</h1>
+            <p class="hero-sub">{SITE.subheadline}</p>
+          </div>
 
           <div class="hero-actions">
-            <a href="/blog" class="primary-action" data-astro-prefetch data-motion="chip">open posts</a>
-            <a href="/about" class="secondary-action" data-astro-prefetch data-motion="chip">cat about.txt</a>
-          </div>
-        </div>
-
-        <div class="hero-console" data-motion="panel">
-          <div class="terminal-command"><span class="prompt">$</span> status --short</div>
-          <dl>
-            <div>
-              <dt>posts</dt>
-              <dd>{total}</dd>
-            </div>
-            <div>
-              <dt>latest</dt>
-              <dd>{recent[0] ? fmtDate(recent[0].data.pubDate) : "empty"}</dd>
-            </div>
-            <div>
-              <dt>signal</dt>
-              <dd><span class="live-dot"></span> ready</dd>
-            </div>
-          </dl>
-          <div class="clock">
-            <div><span class="prompt">$</span> date</div>
-            <span id="clock-line">-</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="home-grid">
-      <section class="terminal-panel recent-panel" data-motion="panel">
-        <div class="terminal-titlebar">
-          <span class="terminal-status"><strong>posts/</strong> sorted by time</span>
-          <a href="/blog" data-astro-prefetch class="panel-link">view all</a>
-        </div>
-        <div class="post-table">
-          <div class="post-row head">
-            <span class="col-perm">mode</span>
-            <span class="col-size">size</span>
-            <span class="col-date">modified</span>
-            <span class="col-name">name</span>
-          </div>
-          {recent.map((p) => (
-            <a
-              href={`/posts/${p.slug}`}
-              class="post-row terminal-row"
-              data-motion="row"
-              data-motion-hover
-              data-astro-prefetch
-            >
-              <span class="col-perm">-rw-r--r--</span>
-              <span class="col-size">{size(p.data.title)}k</span>
-              <span class="col-date">{fmtDate(p.data.pubDate)}</span>
-              <span class="col-name">
-                <span class="dot">›</span>
-                {p.data.title}
-                <span class="ext">.md</span>
-              </span>
+            <a href="/blog" class="btn-primary" data-magnetic data-astro-prefetch>
+              <span>浏览全部文章</span>
+              <span class="btn-arrow" aria-hidden="true">→</span>
             </a>
-          ))}
-          {recent.length === 0 && (
-            <div class="post-row empty">
-              <span class="col-name muted">total 0 · 空荡的目录</span>
+            <a href="/about" class="btn-secondary" data-magnetic data-astro-prefetch>
+              关于我
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Card 2: Now -->
+      <aside class="bento-card now-card span-4" data-animate="hero" data-spotlight data-tilt>
+        <div class="card-inner now-inner">
+          <div class="now-head">
+            <span class="eyebrow font-mono">此刻 · NOW</span>
+            <span class="now-tag font-mono">{SITE.locationLabel}</span>
+          </div>
+
+          <ul class="focus-list">
+            {SITE.nowFocus.map((item) => (
+              <li class="focus-item">
+                <span class="focus-dot" aria-hidden="true"></span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+
+          <blockquote class="now-poem">
+            <p>{SITE.poem}</p>
+          </blockquote>
+
+          <p class="now-note">{SITE.note}</p>
+
+          <div class="now-footer font-mono">
+            <span>status: building</span>
+            <span class="term-cursor" aria-hidden="true"></span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Card 3: Featured + Recent Writing -->
+      <section class="bento-card writing-card span-8" data-animate="reveal" data-spotlight>
+        <div class="card-inner writing-inner">
+          <div class="card-head">
+            <div class="card-head-title">
+              <h2>最新写作</h2>
+              <span class="head-meta font-mono">{total} 篇归档</span>
             </div>
+            <a href="/blog" class="section-link" data-astro-prefetch>
+              <span>全部文章</span>
+              <span class="link-arrow" aria-hidden="true">→</span>
+            </a>
+          </div>
+
+          {featuredPost ? (
+            <div class="writing-content">
+              <a
+                href={`/posts/${featuredPost.slug}`}
+                class="featured-post"
+                data-astro-prefetch
+              >
+                <div class="featured-meta">
+                  <span class="latest-badge font-mono">最新</span>
+                  <time
+                    class="post-date font-mono"
+                    datetime={featuredPost.data.pubDate.toISOString()}
+                  >
+                    {fmtDate(featuredPost.data.pubDate)}
+                  </time>
+                  <span class="row-arrow featured-arrow" aria-hidden="true">→</span>
+                </div>
+                <h3
+                  class="featured-title"
+                  transition:name={`post-title-${featuredPost.slug}`}
+                >
+                  {featuredPost.data.title}
+                </h3>
+                <p class="featured-desc">{featuredPost.data.description}</p>
+                {featuredPost.data.tags.length > 0 && (
+                  <div class="post-tags">
+                    {featuredPost.data.tags.slice(0, 4).map((t) => (
+                      <span class="mini-tag font-mono">#{t}</span>
+                    ))}
+                  </div>
+                )}
+              </a>
+
+              {morePosts.length > 0 && (
+                <ul class="recent-list">
+                  {morePosts.map((p) => (
+                    <li class="recent-item">
+                      <a
+                        href={`/posts/${p.slug}`}
+                        class="recent-row"
+                        data-astro-prefetch
+                      >
+                        <time
+                          class="post-date font-mono"
+                          datetime={p.data.pubDate.toISOString()}
+                        >
+                          {fmtDate(p.data.pubDate)}
+                        </time>
+                        <div class="recent-main">
+                          <span
+                            class="recent-title"
+                            transition:name={`post-title-${p.slug}`}
+                          >
+                            {p.data.title}
+                          </span>
+                          {p.data.tags.length > 0 && (
+                            <span class="recent-tags">
+                              {p.data.tags.slice(0, 3).map((t) => (
+                                <span class="mini-tag font-mono">#{t}</span>
+                              ))}
+                            </span>
+                          )}
+                        </div>
+                        <span class="row-arrow" aria-hidden="true">→</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ) : (
+            <p class="empty-note">还没有发布的文章，稍后再来看看吧。</p>
           )}
         </div>
       </section>
 
-      <aside class="side-stack">
-        <section class="terminal-panel mini-panel" data-motion="block">
-          <div class="terminal-command"><span class="prompt">$</span> cd</div>
-          <div class="chips">
-            {commands.map((c) => (
-              <a class="chip terminal-chip" href={c.href} data-astro-prefetch data-motion="chip">{c.label}</a>
-            ))}
+      <!-- Card 4: Explore & Tags -->
+      <aside class="bento-card explore-card span-4" data-animate="reveal" data-spotlight>
+        <div class="card-inner explore-inner">
+          <div class="card-head">
+            <h2>探索领域</h2>
+            <a href="/tags" class="section-link" data-astro-prefetch>
+              <span>全部</span>
+              <span class="link-arrow" aria-hidden="true">→</span>
+            </a>
           </div>
-        </section>
 
-        <section class="terminal-panel mini-panel quote-panel" data-motion="block">
-          <div class="terminal-command"><span class="prompt">$</span> tail -f notes.log</div>
-          <p>从具体问题里长出一点点秩序。</p>
-          <div class="cursor-line"><span class="prompt">$</span><span class="term-cursor"></span></div>
-        </section>
+          <div class="stats-grid">
+            <a href="/blog" class="stat-box" data-astro-prefetch>
+              <span class="stat-num font-mono">{total}</span>
+              <span class="stat-label">篇文章</span>
+            </a>
+            <a href="/tags" class="stat-box" data-astro-prefetch>
+              <span class="stat-num font-mono">{sortedTags.length}</span>
+              <span class="stat-label">个标签</span>
+            </a>
+          </div>
+
+          <div class="cloud-section">
+            <span class="eyebrow font-mono">热门标签</span>
+            {sortedTags.length > 0 ? (
+              <div class="tag-cloud">
+                {sortedTags.map(([tag, count]) => (
+                  <a
+                    href={`/tags/${tag}`}
+                    class={`bento-pill cloud-pill tier-${tagTier(count)}`}
+                    data-astro-prefetch
+                  >
+                    <span class="cloud-hash">#</span>
+                    <span>{tag}</span>
+                    <span class="cloud-count font-mono">{count}</span>
+                  </a>
+                ))}
+              </div>
+            ) : (
+              <p class="empty-note">暂无标签。</p>
+            )}
+          </div>
+
+          {featuredPost && (
+            <div class="explore-foot font-mono">
+              <span>最近更新</span>
+              <time datetime={featuredPost.data.pubDate.toISOString()}>
+                {fmtDate(featuredPost.data.pubDate)}
+              </time>
+            </div>
+          )}
+        </div>
       </aside>
+
+      <!-- Row 3: Open Source & Experiments -->
+      <section class="projects-section span-12">
+        <div class="projects-bar" data-animate="reveal">
+          <div class="projects-title-wrap">
+            <h2>开源与实验</h2>
+            <span class="head-meta">精选仓库与日常工具</span>
+          </div>
+          <a
+            href="https://github.com/krismile-sunflower"
+            class="section-link font-mono"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span>GitHub</span>
+            <span class="link-arrow" aria-hidden="true">↗</span>
+          </a>
+        </div>
+
+        <div class="projects-grid">
+          {featuredProjects.map((project) => (
+            <a
+              href={project.url}
+              class="bento-card-sm project-card"
+              data-animate="reveal"
+              data-spotlight
+              data-tilt
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <div class="project-inner">
+                <div class="project-top">
+                  <span class="project-lang font-mono">
+                    <span
+                      class="lang-dot"
+                      style={{ backgroundColor: project.langColor }}
+                      aria-hidden="true"
+                    ></span>
+                    <span>{project.language}</span>
+                  </span>
+                  <span class="project-ext" aria-hidden="true">↗</span>
+                </div>
+
+                <span class="project-cat font-mono">{project.category}</span>
+                <h3 class="project-name">{project.name}</h3>
+                <p class="project-summary">{project.summary}</p>
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
     </div>
   </section>
 </Layout>
 
 <style>
-  .home {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-    padding: 0.75rem 0 1.5rem;
+  .bento-home {
+    padding: 0.5rem 0 1.5rem;
   }
 
-  .hero-terminal {
-    min-height: clamp(30rem, 58vh, 42rem);
-  }
-
-  .window-title {
-    color: var(--text-secondary);
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .window-meta {
-    margin-left: auto;
-    color: var(--text-muted);
-    font-size: 0.8125rem;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-  @media (max-width: 480px) {
-    .window-meta { display: none; }
-  }
-
-  .hero-grid {
+  .bento-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(17rem, 0.75fr);
-    gap: 1rem;
-    padding: clamp(1.25rem, 4vw, 2.5rem);
-    align-items: stretch;
+    grid-template-columns: 1fr;
+    gap: 1.125rem;
   }
 
-  .hero-copy {
+  .span-4,
+  .span-8,
+  .span-12 {
+    grid-column: span 1;
+    min-width: 0;
+  }
+
+  @media (min-width: 640px) {
+    .bento-grid {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .span-4,
+    .span-8,
+    .span-12 {
+      grid-column: span 6;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .bento-grid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+
+    .span-4 {
+      grid-column: span 4;
+    }
+
+    .span-8 {
+      grid-column: span 8;
+    }
+
+    .span-12 {
+      grid-column: span 12;
+    }
+  }
+
+  .card-inner {
+    position: relative;
+    z-index: 1;
+    height: 100%;
     display: flex;
-    min-height: 25rem;
     flex-direction: column;
-    justify-content: center;
   }
 
-  .prompt { color: var(--accent); margin-right: 0.5rem; user-select: none; }
+  /* Hero Card */
+  .hero-card {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(1.5rem, 3.5vw, 2.5rem);
+    min-height: clamp(21rem, 38vh, 26rem);
+  }
 
-  h1 {
-    margin-top: 1rem;
+  .hero-wash {
+    position: absolute;
+    inset: -30% -15% auto auto;
+    width: 28rem;
+    height: 28rem;
+    border-radius: 999px;
+    background: radial-gradient(
+      circle,
+      rgba(var(--accent-rgb), 0.22) 0%,
+      rgba(var(--accent-rgb), 0.06) 40%,
+      transparent 72%
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .hero-inner {
+    justify-content: space-between;
+    gap: 2rem;
+  }
+
+  .hero-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.625rem;
+  }
+
+  .status-pill,
+  .clock-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.78rem;
+    padding: 0.375rem 0.75rem;
+    color: var(--text-secondary);
+    background: rgba(var(--elevated-rgb), 0.62);
     max-width: 100%;
-    font-size: clamp(2.25rem, 5.4vw, 4.75rem);
-    line-height: 1.15;
+    pointer-events: none;
+  }
+
+  .clock-pill {
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .hero-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.125rem;
+  }
+
+  .hero-body h1 {
+    margin: 0;
+    font-size: clamp(2.4rem, 5.2vw, 4.25rem);
+    line-height: 1.08;
+    letter-spacing: -0.03em;
     font-weight: 700;
+    color: var(--text-primary);
     text-wrap: balance;
     word-break: keep-all;
   }
 
-  .hero-copy p {
-    max-width: 40rem;
-    margin-top: 1.25rem;
+  .hero-sub {
+    margin: 0;
+    max-width: 38rem;
+    font-size: clamp(1rem, 1.6vw, 1.125rem);
+    line-height: 1.75;
     color: var(--text-secondary);
-    font-size: clamp(1rem, 2vw, 1.25rem);
-    line-height: 1.8;
+    text-wrap: pretty;
   }
 
   .hero-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-top: 2rem;
-  }
-
-  .primary-action,
-  .secondary-action {
-    display: inline-flex;
     align-items: center;
-    min-height: 2.75rem;
-    padding: 0 1rem;
-    border-radius: 999px;
-    border: 1px solid var(--border-default);
-    transition: transform 150ms ease, border-color 150ms ease, background 150ms ease, color 150ms ease;
+    gap: 0.75rem;
   }
 
-  .primary-action {
-    color: var(--bg);
-    background: var(--accent);
-    border-color: var(--accent);
+  .btn-arrow {
+    display: inline-block;
+    transition: transform 200ms var(--ease-spring);
   }
 
-  .primary-action:hover {
-    color: var(--bg);
-    background: var(--accent-soft);
+  .hero-actions a:hover .btn-arrow {
+    transform: translateX(3px);
   }
 
-  .secondary-action {
-    color: var(--text-secondary);
-    background: rgba(var(--surface-rgb), 0.64);
+  /* Now Card */
+  .now-card {
+    padding: clamp(1.375rem, 2.5vw, 1.875rem);
   }
 
-  .secondary-action:hover {
+  .now-inner {
+    gap: 1.25rem;
+  }
+
+  .now-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .eyebrow {
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .now-tag {
+    font-size: 0.72rem;
     color: var(--accent);
-    border-color: var(--accent-dim);
+    background: rgba(var(--accent-rgb), 0.1);
+    border: 1px solid rgba(var(--accent-rgb), 0.2);
+    border-radius: var(--radius-pill);
+    padding: 0.15rem 0.55rem;
   }
 
-  .hero-console {
+  .focus-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 1.25rem;
-    min-height: 22rem;
-    padding: 1rem;
-    border-left: 1px dashed var(--border-default);
-    background: linear-gradient(180deg, rgba(var(--elevated-rgb), 0.42), transparent);
-  }
-
-  .hero-console dl {
-    display: grid;
     gap: 0.75rem;
-    margin: 0;
   }
 
-  .hero-console dl div {
-    display: grid;
-    grid-template-columns: 6rem 1fr;
-    align-items: baseline;
-    gap: 1rem;
-    padding: 0.75rem 0;
-    border-bottom: 1px dashed var(--border-subtle);
+  .focus-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    font-size: 0.92rem;
+    line-height: 1.55;
+    color: var(--text-secondary);
   }
 
-  dt {
-    color: var(--text-muted);
-  }
-
-  dd {
-    margin: 0;
-    color: var(--text-primary);
-    font-size: 1.125rem;
-  }
-
-  .live-dot {
-    display: inline-block;
-    width: 0.45rem;
-    height: 0.45rem;
-    margin-right: 0.45rem;
+  .focus-dot {
+    width: 0.42rem;
+    height: 0.42rem;
     border-radius: 999px;
-    background: var(--green);
-    box-shadow: 0 0 12px var(--green);
+    background: var(--accent);
+    margin-top: 0.52rem;
+    flex-shrink: 0;
+    box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.55);
   }
 
-  .clock {
-    display: grid;
-    gap: 0.375rem;
-    color: var(--text-muted);
-    font-size: 0.875rem;
-  }
-
-  #clock-line {
-    color: var(--text-secondary);
-  }
-
-  .home-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
-    gap: 1.25rem;
-  }
-
-  .recent-panel {
-    min-width: 0;
-  }
-
-  .panel-link {
-    margin-left: auto;
-    color: var(--accent);
-    font-size: 0.8125rem;
-    border-bottom: 1px dashed var(--accent-dim);
-  }
-
-  .panel-link:hover { border-bottom-style: solid; }
-
-  .post-table {
-    padding: 0.5rem 0;
-  }
-
-  .post-row {
-    display: grid;
-    grid-template-columns: 92px 36px 100px 1fr;
-    gap: 0.75rem;
-    align-items: baseline;
+  .now-poem {
+    margin: 0;
     padding: 0.875rem 1rem;
-    color: var(--text-secondary);
-    font-size: 0.9375rem;
+    border-radius: var(--radius-sub);
+    border: 1px solid var(--border-subtle);
+    background: rgba(var(--elevated-rgb), 0.55);
+    color: var(--text-primary);
+    font-size: 0.95rem;
+    line-height: 1.65;
   }
-  .post-row.head {
+
+  .now-poem p {
+    margin: 0;
+  }
+
+  .now-note {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.6;
+    color: var(--text-muted);
+  }
+
+  .now-footer {
+    margin-top: auto;
+    padding-top: 0.875rem;
+    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.76rem;
     color: var(--text-faint);
-    text-transform: uppercase;
-    font-size: 0.75rem;
-    letter-spacing: 0;
-    border-bottom: 1px dashed var(--border-subtle);
-    padding-bottom: 0.5rem;
-  }
-  a.post-row:hover .dot { color: var(--accent); }
-  a.post-row:hover .col-name { color: var(--text-primary); }
-
-  .col-perm { color: var(--text-muted); }
-  .col-size { color: var(--text-faint); text-align: right; }
-  .col-date { color: var(--text-muted); }
-  .col-name { color: var(--text-secondary); }
-  .col-name .dot { color: var(--text-faint); margin-right: 0.375rem; }
-  .col-name .ext { color: var(--text-faint); }
-
-  @media (max-width: 640px) {
-    .post-row {
-      grid-template-columns: 80px 1fr;
-      grid-template-areas:
-        "date name"
-        "perm name";
-      row-gap: 0.125rem;
-    }
-    .post-row.head { display: none; }
-    .col-date { grid-area: date; }
-    .col-name { grid-area: name; }
-    .col-perm { grid-area: perm; font-size: 0.75rem; }
-    .col-size { display: none; }
   }
 
-  .side-stack {
-    display: grid;
+  /* Shared Card Header */
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .card-head-title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.65rem;
+  }
+
+  .card-head h2,
+  .projects-title-wrap h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--text-primary);
+  }
+
+  .head-meta {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .section-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--accent);
+    transition: color 180ms ease;
+    white-space: nowrap;
+  }
+
+  .section-link:hover {
+    color: var(--accent-soft);
+  }
+
+  .link-arrow {
+    display: inline-block;
+    transition: transform 200ms var(--ease-spring);
+  }
+
+  .section-link:hover .link-arrow {
+    transform: translateX(3px);
+  }
+
+  /* Writing Card */
+  .writing-card {
+    padding: clamp(1.375rem, 2.5vw, 1.875rem);
+  }
+
+  .writing-inner {
     gap: 1.25rem;
-    align-content: start;
   }
 
-  .mini-panel {
-    padding: 1rem;
+  .writing-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
   }
 
-  .chips {
+  .featured-post {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1.25rem 1.375rem;
+    border-radius: var(--radius-sub);
+    border: 1px solid var(--border-subtle);
+    background: linear-gradient(
+      135deg,
+      rgba(var(--accent-rgb), 0.1) 0%,
+      rgba(var(--elevated-rgb), 0.56) 55%,
+      rgba(var(--elevated-rgb), 0.32) 100%
+    );
+    transition: border-color 220ms ease, background 220ms ease, transform 240ms var(--ease-spring);
+  }
+
+  .featured-post:hover {
+    border-color: rgba(var(--accent-rgb), 0.38);
+    transform: translateY(-1px);
+  }
+
+  .featured-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .latest-badge {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--accent);
+    background: rgba(var(--accent-rgb), 0.14);
+    border: 1px solid rgba(var(--accent-rgb), 0.28);
+    border-radius: var(--radius-pill);
+    padding: 0.14rem 0.55rem;
+  }
+
+  .post-date {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .featured-arrow {
+    margin-left: auto;
+  }
+
+  .featured-title {
+    margin: 0;
+    font-size: clamp(1.2rem, 2vw, 1.45rem);
+    line-height: 1.35;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    transition: color 180ms ease;
+  }
+
+  .featured-post:hover .featured-title {
+    color: var(--accent);
+  }
+
+  .featured-desc {
+    margin: 0;
+    font-size: 0.93rem;
+    line-height: 1.65;
+    color: var(--text-secondary);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .post-tags,
+  .recent-tags {
     display: flex;
     flex-wrap: wrap;
     gap: 0.4rem;
-    margin-top: 0.875rem;
   }
-  .chip {
-    gap: 0;
-    padding: 0.3rem 0.55rem;
-    font-size: 0.8125rem;
-  }
-  .chip::before {
-    content: "[";
-    color: var(--text-faint);
-    margin-right: 0.125rem;
-  }
-  .chip::after {
-    content: "]";
-    color: var(--text-faint);
-    margin-left: 0.125rem;
-  }
-  .chip:hover::before, .chip:hover::after { color: var(--accent-dim); }
 
-  .quote-panel p {
-    margin-top: 1rem;
+  .mini-tag {
+    font-size: 0.72rem;
+    padding: 0.16rem 0.5rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-subtle);
+    background: rgba(var(--surface-rgb), 0.6);
+    color: var(--text-muted);
+    transition: color 180ms ease, border-color 180ms ease;
+  }
+
+  .featured-post:hover .mini-tag,
+  .recent-row:hover .mini-tag {
     color: var(--text-secondary);
-    line-height: 1.8;
+    border-color: var(--border-default);
   }
 
-  .cursor-line {
-    margin-top: 1rem;
+  .recent-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .recent-row {
+    display: grid;
+    grid-template-columns: 6.1rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.875rem;
+    padding: 0.85rem 0.95rem;
+    border-radius: var(--radius-sub);
+    border: 1px solid transparent;
+    transition: background 200ms ease, border-color 200ms ease;
+  }
+
+  .recent-row:hover {
+    background: rgba(var(--elevated-rgb), 0.6);
+    border-color: var(--border-subtle);
+  }
+
+  .recent-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+  }
+
+  .recent-title {
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.4;
+    transition: color 180ms ease;
+  }
+
+  .recent-row:hover .recent-title {
+    color: var(--accent);
+  }
+
+  .row-arrow {
+    color: var(--text-faint);
+    font-size: 0.95rem;
+    transition: transform 220ms var(--ease-spring), color 180ms ease;
+    flex-shrink: 0;
+  }
+
+  .featured-post:hover .row-arrow,
+  .recent-row:hover .row-arrow {
+    color: var(--accent);
+    transform: translateX(4px);
+  }
+
+  @media (max-width: 639px) {
+    .recent-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.35rem 0.75rem;
+    }
+
+    .recent-row .post-date {
+      grid-column: 1 / 2;
+    }
+
+    .recent-row .row-arrow {
+      grid-column: 2 / 3;
+      grid-row: 1 / 3;
+    }
+
+    .recent-row .recent-main {
+      grid-column: 1 / 2;
+    }
+  }
+
+  /* Explore Card */
+  .explore-card {
+    padding: clamp(1.375rem, 2.5vw, 1.875rem);
+  }
+
+  .explore-inner {
+    gap: 1.375rem;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+
+  .stat-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.95rem 1rem;
+    border-radius: var(--radius-sub);
+    border: 1px solid var(--border-subtle);
+    background: rgba(var(--elevated-rgb), 0.52);
+    transition: border-color 200ms ease, transform 220ms var(--ease-spring), background 200ms ease;
+  }
+
+  .stat-box:hover {
+    border-color: rgba(var(--accent-rgb), 0.32);
+    background: rgba(var(--elevated-rgb), 0.8);
+    transform: translateY(-2px);
+  }
+
+  .stat-num {
+    font-size: 1.65rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .cloud-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .tag-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .cloud-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.35rem 0.72rem;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    transition:
+      transform 220ms var(--ease-spring),
+      border-color 200ms ease,
+      color 180ms ease,
+      background 200ms ease;
+  }
+
+  .cloud-pill:hover {
+    transform: translateY(-2px);
+    color: var(--accent);
+    border-color: rgba(var(--accent-rgb), 0.42);
+    background: rgba(var(--accent-rgb), 0.1);
+  }
+
+  .cloud-pill.tier-high {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    border-color: rgba(var(--accent-rgb), 0.3);
+    background: rgba(var(--accent-rgb), 0.08);
+  }
+
+  .cloud-pill.tier-mid {
+    font-size: 0.84rem;
+    font-weight: 500;
     color: var(--text-primary);
   }
 
-  .muted { color: var(--text-muted); }
+  .cloud-hash {
+    color: var(--text-faint);
+    transition: color 180ms ease;
+  }
 
-  @media (max-width: 900px) {
-    .hero-grid,
-    .home-grid {
-      grid-template-columns: 1fr;
-    }
+  .cloud-pill:hover .cloud-hash,
+  .cloud-pill.tier-high .cloud-hash {
+    color: var(--accent);
+  }
 
-    .hero-console {
-      min-height: auto;
-      border-left: 0;
-      border-top: 1px dashed var(--border-default);
+  .cloud-count {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    margin-left: 0.1rem;
+  }
+
+  .explore-foot {
+    margin-top: auto;
+    padding-top: 0.875rem;
+    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Projects Row */
+  .projects-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+    margin-top: 0.375rem;
+  }
+
+  .projects-bar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0 0.25rem;
+    flex-wrap: wrap;
+  }
+
+  .projects-title-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+  }
+
+  .projects-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .projects-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
-  @media (max-width: 640px) {
-    .hero-terminal {
-      min-height: auto;
+  @media (min-width: 1024px) {
+    .projects-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
+  }
 
-    .hero-grid {
-      padding: 1rem;
-    }
+  .project-card {
+    padding: 1.25rem;
+    display: flex;
+    min-width: 0;
+  }
 
-    .hero-copy {
-      min-height: 19rem;
-    }
+  .project-inner {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    width: 100%;
+  }
 
-    h1 {
-      font-size: clamp(2rem, 10vw, 3.25rem);
-    }
+  .project-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .project-lang {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    font-size: 0.74rem;
+    color: var(--text-muted);
+  }
+
+  .lang-dot {
+    width: 0.52rem;
+    height: 0.52rem;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+
+  .project-ext {
+    font-size: 0.9rem;
+    color: var(--text-faint);
+    transition: transform 220ms var(--ease-spring), color 180ms ease;
+  }
+
+  .project-card:hover .project-ext {
+    color: var(--accent);
+    transform: translate(2px, -2px);
+  }
+
+  .project-cat {
+    font-size: 0.68rem;
+    color: var(--cyan);
+    background: rgba(var(--cyan-rgb), 0.1);
+    border: 1px solid rgba(var(--cyan-rgb), 0.22);
+    border-radius: var(--radius-pill);
+    padding: 0.14rem 0.52rem;
+    align-self: flex-start;
+  }
+
+  .project-name {
+    margin: 0.15rem 0 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--text-primary);
+    transition: color 180ms ease;
+  }
+
+  .project-card:hover .project-name {
+    color: var(--accent);
+  }
+
+  .project-summary {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: var(--text-secondary);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .empty-note {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
   }
 </style>
 
 <script>
   let clockTimer: number | undefined;
 
-  function fmt() {
+  function formatClock() {
     const d = new Date();
-    const pad = (n: number, w = 2) => n.toString().padStart(w, "0");
-    const days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-    const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-    const tz = new Intl.DateTimeFormat("en-US", { timeZoneName: "short" })
-      .formatToParts(d).find(p => p.type === "timeZoneName")?.value ?? "";
-    return `${days[d.getDay()]} ${months[d.getMonth()]} ${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${tz} ${d.getFullYear()}`;
+    const pad = (n: number) => n.toString().padStart(2, "0");
+    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const tz =
+      new Intl.DateTimeFormat("en-US", { timeZoneName: "short" })
+        .formatToParts(d)
+        .find((p) => p.type === "timeZoneName")?.value ?? "";
+    const clock = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    return tz
+      ? `${days[d.getDay()]} ${pad(d.getMonth() + 1)}-${pad(d.getDate())} · ${clock} ${tz}`
+      : `${days[d.getDay()]} ${pad(d.getMonth() + 1)}-${pad(d.getDate())} · ${clock}`;
   }
 
   function stopClock() {
@@ -469,7 +1071,7 @@ const commands = [
         stopClock();
         return;
       }
-      target.textContent = fmt();
+      target.textContent = formatClock();
     };
     tick();
     clockTimer = window.setInterval(tick, 1000);

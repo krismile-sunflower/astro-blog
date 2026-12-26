@@ -1,8 +1,143 @@
 ---
-import "../styles/global.css";
 import Layout from "../layouts/Layout.astro";
 ---
 
-<Layout title="离线提示">
-  <h3>未打开过的页面都无法进行缓存!!!</h3>
+<Layout title="" pageTitle="离线提示">
+  <section class="offline-wrap">
+    <div class="bento-card offline-card" data-animate="hero" data-spotlight>
+      <div class="card-inner offline-inner">
+        <div class="offline-icon" aria-hidden="true">
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 20h.01" />
+            <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+            <path d="M5 12.859a10 10 0 0 1 5.17-2.69" />
+            <path d="M19 12.859a10 10 0 0 0-2.007-1.523" />
+            <path d="M2 8.82a15 15 0 0 1 4.177-2.643" />
+            <path d="M22 8.82a15 15 0 0 0-11.288-3.764" />
+            <path d="m2 2 20 20" />
+          </svg>
+        </div>
+
+        <span class="bento-pill offline-badge font-mono">OFFLINE · 当前离线</span>
+        <h1>页面暂时无法访问</h1>
+        <p class="offline-desc">
+          未曾打开过的页面无法从本地缓存中读取。恢复网络连接后，重新加载即可继续阅读。
+        </p>
+
+        <div class="offline-actions">
+          <a href="/" class="btn-primary" data-magnetic>返回首页</a>
+          <button type="button" id="offline-reload" class="btn-secondary" data-magnetic>
+            重新加载
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
 </Layout>
+
+<style>
+  .offline-wrap {
+    min-height: clamp(24rem, 62vh, 38rem);
+    display: grid;
+    place-items: center;
+    padding: 1.5rem 0;
+  }
+
+  .offline-card {
+    width: 100%;
+    max-width: 30rem;
+    padding: clamp(2rem, 4vw, 2.75rem);
+    text-align: center;
+  }
+
+  .card-inner {
+    position: relative;
+    z-index: 1;
+  }
+
+  .offline-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .offline-icon {
+    width: 3.75rem;
+    height: 3.75rem;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    color: var(--accent);
+    background: rgba(var(--accent-rgb), 0.12);
+    border: 1px solid rgba(var(--accent-rgb), 0.28);
+  }
+
+  .offline-badge {
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    padding: 0.25rem 0.72rem;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+
+  .offline-card h1 {
+    margin: 0.15rem 0 0;
+    font-size: clamp(1.45rem, 3vw, 1.8rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+
+  .offline-desc {
+    margin: 0;
+    font-size: 0.94rem;
+    line-height: 1.75;
+    color: var(--text-secondary);
+    text-wrap: pretty;
+  }
+
+  .offline-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+</style>
+
+<script>
+  let offlineAbort: AbortController | null = null;
+
+  function cleanupOffline() {
+    offlineAbort?.abort();
+    offlineAbort = null;
+  }
+
+  function initOffline() {
+    cleanupOffline();
+    const reloadBtn = document.getElementById("offline-reload");
+    if (!reloadBtn) return;
+    offlineAbort = new AbortController();
+    reloadBtn.addEventListener(
+      "click",
+      () => {
+        window.location.reload();
+      },
+      { signal: offlineAbort.signal }
+    );
+  }
+
+  document.addEventListener("astro:before-swap", cleanupOffline);
+  document.addEventListener("astro:page-load", initOffline);
+</script>

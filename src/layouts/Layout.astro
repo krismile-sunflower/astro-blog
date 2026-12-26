@@ -5,6 +5,7 @@ import "../styles/global.css";
 import { ViewTransitions } from "astro:transitions";
 import LevitationMenu from "@components/LevitationMenu";
 import SearchPalette from "@components/SearchPalette";
+
 interface Props {
   title?: string;
   pageTitle?: string;
@@ -39,7 +40,7 @@ const publishedISO = pubDate
   : undefined;
 ---
 
-<html lang="zh-cn" class="dark">
+<html lang="zh-cn">
   <head>
     <meta charset="utf-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -51,6 +52,12 @@ const publishedISO = pubDate
       type="application/rss+xml"
       title="krismile.blog"
       href={new URL("rss.xml", Astro.site)}
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={metaDescription} />
@@ -80,10 +87,15 @@ const publishedISO = pubDate
           try {
             saved = localStorage.getItem("theme");
           } catch {}
-          const theme = saved === "light" || saved === "dark" ? saved : "dark";
+          const hasManual = saved === "light" || saved === "dark";
+          const prefersDark =
+            typeof window.matchMedia === "function"
+              ? window.matchMedia("(prefers-color-scheme: dark)").matches
+              : true;
+          const theme = hasManual ? saved : prefersDark ? "dark" : "light";
           root.classList.toggle("dark", theme === "dark");
           root.classList.toggle("light", theme === "light");
-          if (saved) root.setAttribute("data-theme", "manual");
+          if (hasManual) root.setAttribute("data-theme", "manual");
           else root.removeAttribute("data-theme");
         };
         applyTheme(document.documentElement);
@@ -108,12 +120,8 @@ const publishedISO = pubDate
       <main class="flex-grow w-full px-4 sm:px-6 lg:px-10 pt-24 sm:pt-28 pb-16">
         <div class="w-full max-w-[var(--site-max-width)] mx-auto">
           {title && (
-            <header class="page-title" data-motion="panel">
-              <div class="text-base text-term-text-muted mb-2">
-                <span class="term-prompt">$</span> cat
-                <span class="ml-2 text-term-text-secondary">{(title + ".md").toLowerCase().replace(/\s+/g, "-")}</span>
-              </div>
-              <h1 class="text-3xl sm:text-4xl md:text-[2.5rem] font-semibold text-term-text-primary">
+            <header class="page-title bento-card" data-animate="hero" data-spotlight>
+              <h1 class="text-3xl sm:text-4xl md:text-[2.5rem] font-semibold tracking-tight text-term-text-primary">
                 {title}
               </h1>
             </header>
@@ -122,7 +130,7 @@ const publishedISO = pubDate
         </div>
       </main>
 
-      <div class="fixed bottom-6 right-4 md:hidden z-50">
+      <div class="fixed bottom-6 right-4 md:hidden z-[90]">
         <LevitationMenu client:load />
       </div>
 
@@ -131,13 +139,12 @@ const publishedISO = pubDate
       <Footer />
     </div>
     <script>
-      import "../scripts/click-effect.js";
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("/sw.js");
       }
     </script>
     <script>
-      import "../scripts/terminal-motion";
+      import "../scripts/motion";
     </script>
   </body>
 </html>
