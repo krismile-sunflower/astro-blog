@@ -1,28 +1,38 @@
 ---
+import type { MarkdownHeading } from "astro";
 import Layout from "./Layout.astro";
-const { frontmatter, data } = Astro.props;
 
-const headings: { level: number; text: string; id: string }[] = [];
+interface Props {
+  frontmatter: {
+    title: string;
+    pubDate: Date | string;
+    description?: string;
+    author: string;
+    minutesRead?: string;
+    tags?: string[];
+  };
+  headings?: MarkdownHeading[];
+}
 
-data.split("\n").forEach((line: string) => {
-  const match = line.trim().match(/^(#{1,6})\s+(.*)/);
-  if (match) {
-    const level = match[1].length;
-    const text = match[2];
-    const id = text.toLowerCase().replace(/\s+/g, "-");
-    headings.push({ level, text, id });
-  }
-});
+const { frontmatter, headings = [] } = Astro.props;
+
+function formatDate(d: Date | string) {
+  const date = d instanceof Date ? d : new Date(d);
+  const pad = (n: number) => n.toString().padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+const pubDateStr = formatDate(frontmatter.pubDate);
 ---
 
-<Layout title={frontmatter.title}>
+<Layout title={frontmatter.title} description={frontmatter.description}>
   <article
     class="post"
     data-motion="panel"
     data-pagefind-body
     data-pagefind-meta={`title:${frontmatter.title}`}
   >
-    <div data-pagefind-meta={`date:${frontmatter.pubDate.toString().slice(0, 10)}`} hidden></div>
+    <div data-pagefind-meta={`date:${pubDateStr}`} hidden></div>
     {frontmatter.tags?.map((t: string) => (
       <span data-pagefind-filter={`tag:${t}`} hidden></span>
     ))}
@@ -30,7 +40,7 @@ data.split("\n").forEach((line: string) => {
     <div class="metadata terminal-panel" data-pagefind-ignore data-motion="block">
       <div class="meta-row">
         <span class="key">date</span>
-        <span class="val">{frontmatter.pubDate.toString().slice(0, 10)}</span>
+        <span class="val">{pubDateStr}</span>
       </div>
       <div class="meta-row">
         <span class="key">author</span>
@@ -40,7 +50,7 @@ data.split("\n").forEach((line: string) => {
         <span class="key">read</span>
         <span class="val">{frontmatter.minutesRead}</span>
       </div>
-      {frontmatter.tags?.length > 0 && (
+      {frontmatter.tags && frontmatter.tags.length > 0 && (
         <div class="meta-row">
           <span class="key">tags</span>
           <span class="val tags">
@@ -73,10 +83,10 @@ data.split("\n").forEach((line: string) => {
       <ul id="nav" class="toc-list">
         {headings.map((heading) => (
           <li
-            class={`toc-item lvl-${heading.level}`}
-            style={{ paddingLeft: `${(heading.level - 1) * 12}px` }}
+            class={`toc-item lvl-${heading.depth}`}
+            style={{ paddingLeft: `${Math.max(0, heading.depth - 1) * 12}px` }}
           >
-            <a href={`#${heading.id}`} class="toc-link">
+            <a href={`#${heading.slug}`} class="toc-link">
               <span class="bullet">›</span>
               {heading.text}
             </a>
@@ -194,35 +204,57 @@ data.split("\n").forEach((line: string) => {
 </style>
 
 <script>
-  document.querySelectorAll("#nav .toc-link").forEach((anchor) => {
-    anchor.classList.remove("active");
-    anchor.addEventListener("click", function (e) {
-      document
-        .querySelectorAll("#nav .toc-link")
-        .forEach((a) => a.classList.remove("active"));
-      if (e.target) (e.currentTarget as Element).classList.add("active");
+  let tocObserver: IntersectionObserver | null = null;
+  let tocAbort: AbortController | null = null;
+
+  function cleanupToc() {
+    tocObserver?.disconnect();
+    tocObserver = null;
+    tocAbort?.abort();
+    tocAbort = null;
+  }
+
+  function initToc() {
+    cleanupToc();
+    const links = document.querySelectorAll<HTMLAnchorElement>("#nav .toc-link");
+    const headings = document.querySelectorAll(
+      "h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]"
+    );
+    if (!links.length || !headings.length) return;
+
+    tocAbort = new AbortController();
+    links.forEach((anchor) => {
+      anchor.classList.remove("active");
+      anchor.addEventListener(
+        "click",
+        (e) => {
+          links.forEach((a) => a.classList.remove("active"));
+          (e.currentTarget as Element).classList.add("active");
+        },
+        { signal: tocAbort?.signal }
+      );
     });
-  });
 
-  const handleIntersection: IntersectionObserverCallback = (entries) => {
-    const visible: IntersectionObserverEntry[] = [];
-    entries.forEach((entry) => entry.isIntersecting && visible.push(entry));
-    if (visible.length) {
+    const handleIntersection: IntersectionObserverCallback = (entries) => {
+      const visible = entries.filter((entry) => entry.isIntersecting);
+      if (!visible.length) return;
       const id = visible[0].target.getAttribute("id");
-      const navLink = document.querySelector(`#nav .toc-link[href="#${id}"]`);
-      document
-        .querySelectorAll("#nav .toc-link")
-        .forEach((a) => a.classList.remove("active"));
-      if (navLink) navLink.classList.add("active");
-    }
-  };
+      if (!id) return;
+      const escaped = typeof CSS !== "undefined" && CSS.escape ? CSS.escape(id) : id;
+      const navLink = document.querySelector(`#nav .toc-link[href="#${escaped}"]`);
+      if (!navLink) return;
+      links.forEach((a) => a.classList.remove("active"));
+      navLink.classList.add("active");
+    };
 
-  const observer = new IntersectionObserver(handleIntersection, {
-    root: null,
-    rootMargin: "0px 0px -50% 0px",
-    threshold: 0.0,
-  });
-  document
-    .querySelectorAll("h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]")
-    .forEach((heading) => observer.observe(heading));
+    tocObserver = new IntersectionObserver(handleIntersection, {
+      root: null,
+      rootMargin: "0px 0px -50% 0px",
+      threshold: 0.0,
+    });
+    headings.forEach((heading) => tocObserver?.observe(heading));
+  }
+
+  document.addEventListener("astro:before-swap", cleanupToc);
+  document.addEventListener("astro:page-load", initToc);
 </script>

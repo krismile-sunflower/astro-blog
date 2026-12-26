@@ -1,7 +1,6 @@
 ---
 import Layout from "@layouts/Layout.astro";
 import { getCollection } from "astro:content";
-export const prerender = false;
 
 const allPosts = (await getCollection("posts")).sort(
   (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
@@ -433,6 +432,8 @@ const commands = [
 </style>
 
 <script>
+  let clockTimer: number | undefined;
+
   function fmt() {
     const d = new Date();
     const pad = (n: number, w = 2) => n.toString().padStart(w, "0");
@@ -442,11 +443,30 @@ const commands = [
       .formatToParts(d).find(p => p.type === "timeZoneName")?.value ?? "";
     return `${days[d.getDay()]} ${months[d.getMonth()]} ${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${tz} ${d.getFullYear()}`;
   }
-  function tick() {
-    const el = document.getElementById("clock-line");
-    if (el) el.textContent = fmt();
+
+  function stopClock() {
+    if (clockTimer !== undefined) {
+      window.clearInterval(clockTimer);
+      clockTimer = undefined;
+    }
   }
-  tick();
-  setInterval(tick, 1000);
-  document.addEventListener("astro:after-swap", tick);
+
+  function startClock() {
+    stopClock();
+    const el = document.getElementById("clock-line");
+    if (!el) return;
+    const tick = () => {
+      const target = document.getElementById("clock-line");
+      if (!target) {
+        stopClock();
+        return;
+      }
+      target.textContent = fmt();
+    };
+    tick();
+    clockTimer = window.setInterval(tick, 1000);
+  }
+
+  document.addEventListener("astro:before-swap", stopClock);
+  document.addEventListener("astro:page-load", startClock);
 </script>

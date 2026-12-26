@@ -18,16 +18,21 @@ export default function ThemeToggle() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const localTheme = localStorage.getItem("theme");
-    if (localTheme) {
-      setTheme(localTheme);
-      setFollowSystem(false);
-      document.documentElement.setAttribute("data-theme", "manual");
-    } else {
-      setTheme(getInitialTheme() || "dark");
-      setFollowSystem(true);
-      document.documentElement.removeAttribute("data-theme");
-    }
+    const syncTheme = () => {
+      const localTheme = localStorage.getItem("theme");
+      if (localTheme === "light" || localTheme === "dark") {
+        setTheme(localTheme);
+        setFollowSystem(false);
+        document.documentElement.setAttribute("data-theme", "manual");
+      } else {
+        setTheme(getInitialTheme() || "dark");
+        setFollowSystem(true);
+        document.documentElement.removeAttribute("data-theme");
+      }
+    };
+    syncTheme();
+    document.addEventListener("astro:after-swap", syncTheme);
+    return () => document.removeEventListener("astro:after-swap", syncTheme);
   }, []);
 
   useEffect(() => {
@@ -58,11 +63,16 @@ export default function ThemeToggle() {
   }, [followSystem]);
 
   const toggle = () => {
+    const next = theme === "light" ? "dark" : "light";
+    document.documentElement.classList.toggle("dark", next === "dark");
+    document.documentElement.classList.toggle("light", next === "light");
+    document.documentElement.setAttribute("data-theme", "manual");
+    window.localStorage.setItem("theme", next);
     setFollowSystem(false);
-    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+    setTheme(next);
   };
 
-  const isDark = theme === "dark";
+  const isDark = theme !== "light";
 
   return (
     <button

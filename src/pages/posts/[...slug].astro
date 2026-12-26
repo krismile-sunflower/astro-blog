@@ -10,8 +10,11 @@ export async function getStaticPaths() {
 }
 
 const { entry } = Astro.props;
-const { Content, remarkPluginFrontmatter } = await entry.render();
+const { Content, headings, remarkPluginFrontmatter } = await entry.render();
 ---
-<MarkdownPostLayout frontmatter={{...entry.data, minutesRead: remarkPluginFrontmatter.minutesRead }} data={entry.body}>
+<MarkdownPostLayout
+  frontmatter={{ ...entry.data, minutesRead: remarkPluginFrontmatter.minutesRead }}
+  headings={headings}
+>
   <Content />
 </MarkdownPostLayout>

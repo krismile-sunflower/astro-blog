@@ -17,7 +17,6 @@
     "@astrojs/tailwind": "^5.1.0",
     "@fontsource-variable/roboto-slab": "^5.0.20",
     "@fontsource/kalam": "^5.0.13",
-    "@sparticuz/chromium-min": "^126.0.0",
     "astro": "^4.11.5",
     "astro-icon": "^1.1.0",
     "clsx": "^2.1.1",

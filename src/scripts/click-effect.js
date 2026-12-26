@@ -8,7 +8,7 @@ let layer;
 let lastRun = 0;
 
 function getLayer() {
-  if (layer) return layer;
+  if (layer && layer.isConnected) return layer;
 
   layer = document.createElement("div");
   layer.setAttribute("aria-hidden", "true");

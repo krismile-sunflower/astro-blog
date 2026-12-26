@@ -10,7 +10,7 @@ const tagCounts = allPosts.reduce<Record<string, number>>((acc, p) => {
 const tags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]);
 ---
 
-<Layout title="">
+<Layout title="" pageTitle="标签">
   <section class="tags-page">
     <header class="head terminal-panel" data-motion="panel">
       <div class="cmd">

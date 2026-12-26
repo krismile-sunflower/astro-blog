@@ -5,23 +5,28 @@ import "../styles/global.css";
 import { ViewTransitions } from "astro:transitions";
 import LevitationMenu from "@components/LevitationMenu";
 import SearchPalette from "@components/SearchPalette";
-const { title } = Astro.props;
+interface Props {
+  title?: string;
+  pageTitle?: string;
+  description?: string;
+}
+
+const { title, pageTitle, description } = Astro.props;
 const { pathname } = Astro.locals;
 const cwd = pathname === "/" ? "~" : "~" + pathname.replace(/\/$/, "");
-const displayTitle = title || "krismile.blog";
+const displayTitle = pageTitle
+  ? `${pageTitle} · krismile.blog`
+  : title
+    ? `${title} · krismile.blog`
+    : "krismile.blog";
+const metaDescription = description || "因为热爱 拥抱未来 — 写代码、读书，记录工程与技术思考";
 ---
 
 <html lang="zh-cn" class="dark">
   <head>
     <meta charset="utf-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link
-      rel="alternate"
-      type="application/rss+xml"
-      title="RSS"
-      href="/rss.xml"
-    />
-    <link rel="manifest" href="/mainfest.json" />
+    <link rel="manifest" href="/manifest.json" />
     <link
       rel="alternate"
       type="application/rss+xml"
@@ -29,8 +34,31 @@ const displayTitle = title || "krismile.blog";
       href={new URL("rss.xml", Astro.site)}
     />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={metaDescription} />
     <meta name="generator" content={Astro.generator} />
     <title>{displayTitle}</title>
+    <script is:inline>
+      (() => {
+        const applyTheme = (root) => {
+          let saved = null;
+          try {
+            saved = localStorage.getItem("theme");
+          } catch {}
+          const theme = saved === "light" || saved === "dark" ? saved : "dark";
+          root.classList.toggle("dark", theme === "dark");
+          root.classList.toggle("light", theme === "light");
+          if (saved) root.setAttribute("data-theme", "manual");
+          else root.removeAttribute("data-theme");
+        };
+        applyTheme(document.documentElement);
+        if (!window.__krismileThemeBound) {
+          window.__krismileThemeBound = true;
+          document.addEventListener("astro:before-swap", (e) => {
+            applyTheme(e.newDocument.documentElement);
+          });
+        }
+      })();
+    </script>
     <ViewTransitions />
   </head>
   <body>

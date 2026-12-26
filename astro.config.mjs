@@ -8,7 +8,7 @@ import pagefind from "astro-pagefind";
 
 // https://astro.build/config
 export default defineConfig({
-  site: "http://localhost:4321",
+  site: "https://astro-blog-gamma-eight.vercel.app",
   prefetch: true,
   markdown: {
     shikiConfig: {
