@@ -100,7 +100,7 @@ import { SITE, TECH_GROUPS, PROJECTS, SOCIAL_LINKS } from "../data/site";
         </div>
       </section>
 
-      <!-- All 6 Selected Projects -->
+      <!-- Selected Projects -->
       <section class="projects-section span-12">
         <div class="projects-bar" data-animate="reveal">
           <div class="projects-title-wrap">
@@ -144,9 +144,6 @@ import { SITE, TECH_GROUPS, PROJECTS, SOCIAL_LINKS } from "../data/site";
 
                 <div class="project-tags">
                   <span class="project-cat font-mono">{project.category}</span>
-                  {project.featured && (
-                    <span class="featured-pill font-mono">精选</span>
-                  )}
                 </div>
 
                 <h3 class="project-name">{project.name}</h3>
@@ -632,7 +629,7 @@ import { SITE, TECH_GROUPS, PROJECTS, SOCIAL_LINKS } from "../data/site";
   .projects-grid {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 1rem;
+    gap: 1.125rem;
   }
 
   @media (min-width: 640px) {
@@ -641,14 +638,8 @@ import { SITE, TECH_GROUPS, PROJECTS, SOCIAL_LINKS } from "../data/site";
     }
   }
 
-  @media (min-width: 1024px) {
-    .projects-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
   .project-card {
-    padding: 1.25rem;
+    padding: 1.4rem 1.5rem;
     display: flex;
     min-width: 0;
   }
@@ -658,7 +649,7 @@ import { SITE, TECH_GROUPS, PROJECTS, SOCIAL_LINKS } from "../data/site";
     z-index: 1;
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
+    gap: 0.65rem;
     width: 100%;
   }
 
@@ -711,18 +702,9 @@ import { SITE, TECH_GROUPS, PROJECTS, SOCIAL_LINKS } from "../data/site";
     padding: 0.14rem 0.52rem;
   }
 
-  .featured-pill {
-    font-size: 0.68rem;
-    color: var(--accent);
-    background: rgba(var(--accent-rgb), 0.12);
-    border: 1px solid rgba(var(--accent-rgb), 0.26);
-    border-radius: var(--radius-pill);
-    padding: 0.14rem 0.52rem;
-  }
-
   .project-name {
     margin: 0.15rem 0 0;
-    font-size: 1.06rem;
+    font-size: 1.12rem;
     font-weight: 700;
     letter-spacing: -0.015em;
     color: var(--text-primary);

@@ -288,6 +288,7 @@ function tagTier(count: number) {
                 <span class="project-cat font-mono">{project.category}</span>
                 <h3 class="project-name">{project.name}</h3>
                 <p class="project-summary">{project.summary}</p>
+                <span class="project-repo font-mono">{project.repo}</span>
               </div>
             </a>
           ))}
@@ -933,7 +934,7 @@ function tagTier(count: number) {
   .projects-grid {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 1rem;
+    gap: 1.125rem;
   }
 
   @media (min-width: 640px) {
@@ -942,14 +943,8 @@ function tagTier(count: number) {
     }
   }
 
-  @media (min-width: 1024px) {
-    .projects-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-  }
-
   .project-card {
-    padding: 1.25rem;
+    padding: 1.4rem 1.5rem;
     display: flex;
     min-width: 0;
   }
@@ -959,7 +954,7 @@ function tagTier(count: number) {
     z-index: 1;
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
+    gap: 0.65rem;
     width: 100%;
   }
 
@@ -1008,7 +1003,7 @@ function tagTier(count: number) {
 
   .project-name {
     margin: 0.15rem 0 0;
-    font-size: 1.05rem;
+    font-size: 1.12rem;
     font-weight: 700;
     letter-spacing: -0.015em;
     color: var(--text-primary);
@@ -1021,13 +1016,19 @@ function tagTier(count: number) {
 
   .project-summary {
     margin: 0;
-    font-size: 0.85rem;
-    line-height: 1.6;
+    font-size: 0.9rem;
+    line-height: 1.68;
     color: var(--text-secondary);
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
+  }
+
+  .project-repo {
+    margin-top: auto;
+    padding-top: 0.5rem;
+    font-size: 0.74rem;
+    color: var(--text-faint);
     overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .empty-note {

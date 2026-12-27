@@ -89,58 +89,15 @@ export const PROJECTS: ProjectItem[] = [
     featured: true,
   },
   {
-    name: "Pocket Codex",
-    repo: "krismile-sunflower/Pocket-Codex",
-    url: "https://github.com/krismile-sunflower/Pocket-Codex",
-    language: "TypeScript",
-    langColor: "#3178c6",
-    category: "Mobile Remote",
-    summary:
-      "Codex CLI 的远程移动端控制器，桌面托管本地终端与项目，手机端随时协作。",
-    featured: true,
-  },
-  {
-    name: "LanDrop",
-    repo: "krismile-sunflower/landrop",
-    url: "https://github.com/krismile-sunflower/landrop",
-    language: "TypeScript",
-    langColor: "#3178c6",
-    category: "WebRTC P2P",
-    summary:
-      "基于 WebRTC DataChannel 与 Cloudflare Workers 的浏览器点对点文件与文本直传工具。",
-    featured: true,
-  },
-  {
     name: "Web2App",
     repo: "krismile-sunflower/web2app",
     url: "https://github.com/krismile-sunflower/web2app",
     language: "TypeScript",
     langColor: "#3178c6",
-    category: "Android Wrapper",
-    summary: "网页盒子，将常用 Web 应用快速打包封装为轻量化 Android App。",
+    category: "Capacitor · Android",
+    summary:
+      "网页盒子：基于 Capacitor 8 与 React 19，将常用网页以全屏原生 WebView 封装为手机上的独立 App，数据纯本地存储。",
     featured: true,
-  },
-  {
-    name: "Emberwell Roguelike",
-    repo: "krismile-sunflower/roguelike-game",
-    url: "https://github.com/krismile-sunflower/roguelike-game",
-    language: "GDScript",
-    langColor: "#478cbf",
-    category: "Godot 4 Game",
-    summary:
-      "使用 Godot 4 制作的实时格子地牢 Roguelike 练习项目，含随机地图、祝福构筑与 Boss 战。",
-    featured: false,
-  },
-  {
-    name: "Daily English Loop",
-    repo: "krismile-sunflower/daily-english-loop",
-    url: "https://github.com/krismile-sunflower/daily-english-loop",
-    language: "TypeScript",
-    langColor: "#3178c6",
-    category: "Full-Stack App",
-    summary:
-      "面向中文学习者的全栈英语学习闭环应用，涵盖词汇学习、间隔复习与每日打卡。",
-    featured: false,
   },
 ];
 
