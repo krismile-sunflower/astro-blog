@@ -1,81 +1,51 @@
-// 缓存的版本号
-const VERSION = "v2";
-
-// 缓存名称
+// 缓存版本号（升级版本以清除旧版遗留缓存）
+const VERSION = "v3";
 const CACHE_NAME = `krismile-blog-${VERSION}`;
+const OFFLINE_URL = "/offline";
 
-// 需要缓存的静态资源名称
-const APP_STATIC_RESOURCES = [
-  "/",
-  "/favicon.svg",
-  "/manifest.json",
-  "/offline",
-  "/sw.js"
-];
-
-// 预加载的时候将静态资源进行缓存
+// 仅预缓存离线提示页，不再缓存普通页面和 sw.js 自身
 self.addEventListener("install", (event) => {
+  self.skipWaiting();
   event.waitUntil(
-    (async () => {
-      const cache = await caches.open(CACHE_NAME);
-      await cache.addAll(APP_STATIC_RESOURCES);
-    })()
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.add(new Request(OFFLINE_URL, { cache: "reload" })))
+      .catch(() => {
+        // 离线页预缓存失败不应阻断新 Service Worker 安装接管
+      })
   );
 });
 
-// 删除老的缓存数据
+// 激活后立即清理所有历史旧缓存并接管现有页面
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       const names = await caches.keys();
       await Promise.all(
-        names.map((name) => {
-          if (name !== CACHE_NAME) {
-            return caches.delete(name);
-          }
-        })
+        names.map((name) => (name !== CACHE_NAME ? caches.delete(name) : Promise.resolve()))
       );
-      await clients.claim();
+      await self.clients.claim();
     })()
   );
 });
 
-// 网络请求拦截，采用同源 GET 网络优先策略并在离线时回退缓存
+// 仅在同源 GET 页面导航真正断网时回退离线页；
+// 不再调用 cache.put 缓存任何请求，避免 POST 报错或旧页面长期残留。
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") {
+  const { request } = event;
+  if (request.method !== "GET" || request.mode !== "navigate") {
     return;
   }
 
-  const url = new URL(event.request.url);
+  const url = new URL(request.url);
   if (url.origin !== self.location.origin) {
     return;
   }
 
-  // 过滤掉 API 和 Pagefind 索引请求
-  if (url.pathname.startsWith("/api") || url.pathname.startsWith("/pagefind")) {
-    return;
-  }
-
   event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        if (response && response.ok && response.type === "basic") {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, clone);
-          });
-        }
-        return response;
-      })
-      .catch(async () => {
-        const cached = await caches.match(event.request);
-        if (cached) {
-          return cached;
-        }
-        if (event.request.mode === "navigate") {
-          return caches.match("/offline");
-        }
-        return Response.error();
-      })
+    fetch(request).catch(async () => {
+      const offlinePage = await caches.match(OFFLINE_URL);
+      return offlinePage || Response.error();
+    })
   );
 });
